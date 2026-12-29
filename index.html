@@ -1201,10 +1201,10 @@
 
       const DEFAULT_TIERS = {
         1: 'qwen4-35b-a3b',
-        2: 'deepseek-v4.1-flash',
-        3: 'deepseek-v4.1-flash',
-        4: 'gemini-4-neon',
-        5: 'gemini-4-neon'
+        2: 'claude-haiku-5-5',
+        3: 'claude-haiku-5-5',
+        4: 'claude-sonnet-5-5',
+        5: 'claude-opus-5-5'
       };
 
       const DEFAULT_TIER_EFFORTS = {
@@ -1249,9 +1249,9 @@
           name: 'اتوپایلوت دانشجویی Early Access (بودجه ۳ میلیون / ۵ نفر)',
           defaultRole: 'دانشجو (Early Access)',
           defaultTeam: 'پایلوت دانشجویی',
-          desc: 'ترکیب هوشمند: خوانش یک‌باره PDF/عکس با Gemini 4 Neon، سپس پاسخ‌گویی، کدنویسی و فشرده‌سازی خودکار با Qwen4-35B و DeepSeek V4.1 برای دوام کامل ۳۰ روزه.',
-          tiers: { 1: 'qwen4-35b-a3b', 2: 'deepseek-v4.1-flash', 3: 'deepseek-v4.1-flash', 4: 'gemini-4-neon', 5: 'gemini-4-neon' },
-          efforts: { 1: 'none', 2: 'none', 3: 'low', 4: 'none', 5: 'medium' },
+          desc: 'ترکیب هوشمند کلاد + جمنای: خوانش یک‌باره PDF/عکس با Gemini 3.8 Flash، سپس تحلیل فایل، حل تمرین LaTeX و کدنویسی با Claude Haiku 5.5 و Claude Sonnet 5.5 (بدون باگ پاسخ خالی).',
+          tiers: { 1: 'qwen4-35b-a3b', 2: 'claude-haiku-5-5', 3: 'claude-haiku-5-5', 4: 'claude-sonnet-5-5', 5: 'claude-opus-5-5' },
+          efforts: { 1: 'none', 2: 'none', 3: 'none', 4: 'none', 5: 'low' },
           allowedTiers: [1, 2, 3, 4],
           maxThinking: 'medium',
           allowUpgrade: true,
@@ -1395,15 +1395,15 @@
         return {
           currentView: 'landing',
           adminSubTab: 'overview',
-          configVersion: 6,
+          configVersion: 7,
           usdToToman: 300000,
           earlyAccessConfig: {
             enabled: true,
             poolBudgetToman: 3000000,
             poolBudgetUsd: 10.0,
             dailySoftCapUsd: 0.085,
-            visionReaderModel: 'gemini-4-neon',
-            visionFallbackModel: 'gemini-3.8-flash',
+            visionReaderModel: 'gemini-3.8-flash',
+            visionFallbackModel: 'gemini-4-neon',
             compactionModel: 'qwen4-35b-a3b',
             autoCompactThreshold: 10,
             keepRecentMessages: 4,
@@ -1470,6 +1470,14 @@
                   parsed.apiConfig = { provider: 'cf_proxy', baseUrl: 'https://tokenpool-proxy.mohammadmahdimatinfarid2004.workers.dev/v1', apiKey: parsed.apiConfig?.apiKey || '', mode: 'live' };
                 }
                 parsed.configVersion = 6;
+              }
+              if ((parsed.configVersion || 0) < 7) {
+                parsed.tiers = { ...DEFAULT_TIERS };
+                if (parsed.earlyAccessConfig) {
+                  parsed.earlyAccessConfig.visionReaderModel = 'gemini-3.8-flash';
+                  parsed.earlyAccessConfig.visionFallbackModel = 'gemini-4-neon';
+                }
+                parsed.configVersion = 7;
               }
               if (!parsed.imageConfig) parsed.imageConfig = { ...DEFAULT_IMAGE_CONFIG };
               if (!parsed.selectedChatMode) parsed.selectedChatMode = 'auto';
@@ -1688,7 +1696,15 @@
         if (/^(gpt-6\.2-sol|gpt-6\.1-sol|gpt-6.*astra)/.test(id)) {
           return { send: true, value: req === 'none' ? 'low' : req };
         }
-        // Gemini / Claude / other models: send only when explicitly requested (avoid 400 on "none").
+        // Gemini 4 (e.g. gemini-4-neon): omitting or sending "none" triggers heavy default thinking & null content; force at least "low".
+        if (/^gemini-4/.test(id)) {
+          return { send: true, value: req === 'none' ? 'low' : req };
+        }
+        // Gemini 3.8 Flash supports "none" explicitly for fast low-cost OCR/vision & chat.
+        if (/^gemini-3\.8/.test(id)) {
+          return { send: true, value: req };
+        }
+        // Other models: send only when explicitly requested (avoid 400 on "none").
         if (req !== 'none') {
           return { send: true, value: req };
         }
@@ -1914,30 +1930,50 @@
         const primaryVision = cfg.visionReaderModel || 'gemini-4-neon';
         const fallbackVision = cfg.visionFallbackModel || 'gemini-3.8-flash';
         const promptText = `تو موتور خوانش یک‌باره و دقیق اسناد هستی. تمام متن، شماره سوال‌ها، جدول‌ها، فرمول‌های ریاضی (با LaTeX) و توضیح دقیق نمودارهای این تصاویر را به فارسی تمیز و ساختاریافته با برچسب [صفحه X] استخراج کن. هیچ توضیح اضافه ننویس و هیچ عددی را تغییر نده.`;
-        const contentParts = [{ type: 'text', text: promptText }, ...att.images.map(img => ({ type: 'image_url', image_url: { url: img.dataUrl } }))];
 
-        for (const mId of [primaryVision, fallbackVision]) {
-          try {
-            const payload = {
-              model: mId,
-              max_tokens: 4096,
-              messages: [{ role: 'user', content: contentParts }]
-            };
-            const eff = resolveModelReasoningEffort(mId, 'none');
-            if (eff.send) payload.reasoning_effort = eff.value;
-            const { res, data } = await callChatCompletionsSafe(payload, 90000);
-            if (!res.ok) continue;
-            const extracted = extractAssistantReply(data?.choices?.[0]);
-            const inTok = data?.usage?.prompt_tokens || (att.images.length * 300 + 200);
-            const outTok = data?.usage?.completion_tokens || estimateTokens(extracted);
-            const costUsd = calcCostUsd(mId, inTok, outTok);
-            user.spentUsd = Number((user.spentUsd + costUsd).toFixed(6));
-            state.logs.push({
-              id: 'l_ing_' + Date.now(), time: nowTimeFa(), userId: user.id, userName: user.name, team: user.team,
-              tier: 4, model: mId, inTokens: inTok, outTokens: outTok, costUsd, mode: 'live', status: 'ok'
-            });
-            return { text: extracted, model: mId, costUsd };
-          } catch (e) {}
+        // Process images in batches of up to 3 pages so requests stay fast & reliable
+        const batchSize = 3;
+        const extractedBatches = [];
+        let usedModel = null;
+        let totalCostUsd = 0;
+
+        for (let b = 0; b < att.images.length; b += batchSize) {
+          const batchImgs = att.images.slice(b, b + batchSize);
+          const contentParts = [{ type: 'text', text: promptText }, ...batchImgs.map(img => ({ type: 'image_url', image_url: { url: img.dataUrl } }))];
+          let batchText = '';
+
+          for (const mId of [primaryVision, fallbackVision]) {
+            try {
+              const payload = {
+                model: mId,
+                max_tokens: 8192,
+                messages: [{ role: 'user', content: contentParts }]
+              };
+              const eff = resolveModelReasoningEffort(mId, 'none');
+              if (eff.send) payload.reasoning_effort = eff.value;
+              const { res, data } = await callChatCompletionsSafe(payload, 90000);
+              if (!res.ok) continue;
+              const extracted = String(extractAssistantReply(data?.choices?.[0]) || '').trim();
+              if (!extracted) continue; // If model returned null/empty content, fall back to next vision model!
+              const inTok = data?.usage?.prompt_tokens || (batchImgs.length * 300 + 200);
+              const outTok = data?.usage?.completion_tokens || estimateTokens(extracted);
+              const costUsd = calcCostUsd(mId, inTok, outTok);
+              user.spentUsd = Number((user.spentUsd + costUsd).toFixed(6));
+              totalCostUsd += costUsd;
+              usedModel = mId;
+              state.logs.push({
+                id: 'l_ing_' + Date.now() + '_' + b, time: nowTimeFa(), userId: user.id, userName: user.name, team: user.team,
+                tier: 4, model: mId, inTokens: inTok, outTokens: outTok, costUsd, mode: 'live', status: 'ok'
+              });
+              batchText = extracted;
+              break;
+            } catch (e) {}
+          }
+          if (batchText) extractedBatches.push(batchText);
+        }
+
+        if (extractedBatches.length) {
+          return { text: extractedBatches.join('\n\n'), model: usedModel, costUsd: totalCostUsd };
         }
         return { text: att.textContent || '', model: null, costUsd: 0 };
       }
@@ -3101,6 +3137,14 @@
                       <i data-lucide="rotate-cw" class="w-3 h-3"></i>
                       <span class="hidden sm:inline">مجدد</span>
                     </button>` : ''}
+                    <button type="button" data-pdf-msg="${idx}" title="خروجی PDF تمیز با فرمول‌های LaTeX (ذخیره به صورت PDF)" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5 text-rose-300/90 hover:text-rose-200 transition">
+                      <i data-lucide="printer" class="w-3 h-3"></i>
+                      <span>خروجی PDF</span>
+                    </button>
+                    <button type="button" data-word-msg="${idx}" title="دانلود این پاسخ به صورت فایل Word (.doc)" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5 text-sky-300/90 hover:text-sky-200 transition">
+                      <i data-lucide="file-text" class="w-3 h-3"></i>
+                      <span>دانلود Word</span>
+                    </button>
                     <button type="button" data-copy-msg="${idx}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/5 text-[#9b9990] hover:text-white transition">
                       <i data-lucide="copy" class="w-3 h-3"></i>
                       <span>کپی</span>
@@ -3330,11 +3374,33 @@
           if (!Array.isArray(thread.workspaceFiles)) thread.workspaceFiles = [];
           const isLiveNow = state.apiConfig.mode === 'live' && Boolean((state.apiConfig.apiKey || '').trim()) && state.apiConfig.baseUrl.startsWith('https://');
 
+          // Build UI attachments & show the user's message in the chat IMMEDIATELY before any slow vision ingestion!
           for (const att of currentAttachments) {
             if (att.kind === 'image' && att.images && att.images.length) {
-              // Autopilot One-Time Vision Read with Gemini 4 Neon, then save to Workspace so follow-ups cost near-zero!
+              uiAttachments.push({ name: att.name, size: att.size, kind: 'image', dataUrl: att.images[0].dataUrl });
+            } else if (att.kind === 'pdf') {
+              uiAttachments.push({ name: att.name, size: att.size, kind: 'pdf', pageCount: att.pageCount, renderedPages: (att.images || []).length });
+            } else if (att.kind === 'excel') {
+              uiAttachments.push({ name: att.name, size: att.size, kind: 'excel' });
+            } else if (att.kind === 'text') {
+              uiAttachments.push({ name: att.name, size: att.size, kind: 'text' });
+            }
+          }
+          if (thread.messages.filter(m => m.role === 'user').length === 0) {
+            thread.title = displayText.slice(0, 34) + (displayText.length > 34 ? '...' : '');
+          }
+          const userMsgObj = { role: 'user', text: displayText, attachments: uiAttachments, apiContent: displayText };
+          thread.messages.push(userMsgObj);
+          attachedFiles = [];
+          renderAttachedFilesBar();
+          document.getElementById('fileAttachInput').value = '';
+          isSending = true;
+          renderChat();
+
+          for (const att of currentAttachments) {
+            if (att.kind === 'image' && att.images && att.images.length) {
               if (isLiveNow && state.earlyAccessConfig?.enabled !== false) {
-                showToast(`خوانش یک‌باره تصویر «${att.name}» با Gemini 4 Neon...`, 'info');
+                showToast(`در حال خوانش یک‌باره تصویر «${att.name}» با Gemini 4 Neon...`, 'info');
                 const ing = await runOneTimeVisionIngestion(att, user, true);
                 if (ing.text) {
                   const chunks = chunkDocumentText(ing.text, att.name);
@@ -3350,12 +3416,11 @@
                 for (const img of att.images) imageParts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
                 fullPrompt += `\n\n[تصویر پیوست‌شده: ${att.name}]`;
               }
-              uiAttachments.push({ name: att.name, size: att.size, kind: 'image', dataUrl: att.images[0].dataUrl });
             } else if (att.kind === 'pdf') {
               let extractedMd = att.textContent || '';
               let ingModel = null;
               if (att.needsVision && att.images && att.images.length && isLiveNow && state.earlyAccessConfig?.enabled !== false) {
-                showToast(`خوانش یک‌باره صفحات اسکن‌شده PDF «${att.name}» با Gemini 4 Neon...`, 'info');
+                showToast(`در حال خوانش یک‌باره صفحات اسکن‌شده PDF «${att.name}» (${att.images.length} صفحه)...`, 'info');
                 const ing = await runOneTimeVisionIngestion(att, user, true);
                 if (ing.text) {
                   extractedMd = (extractedMd ? extractedMd + '\n\n' : '') + ing.text;
@@ -3365,28 +3430,19 @@
               const chunks = chunkDocumentText(extractedMd || '(فایل بدون متن قابل استخراج)', att.name);
               thread.workspaceFiles.push({ id: att.id, name: att.name, kind: 'pdf', pageCount: att.pageCount, ingestedBy: ingModel || 'استخراج رایگان مرورگر', chunks });
               fullPrompt += `\n\n[فایل PDF «${att.name}» (${att.pageCount} صفحه، ${chunks.length} بخش) در پوشه پروژه این چت ذخیره شد.]`;
-              uiAttachments.push({ name: att.name, size: att.size, kind: 'pdf', pageCount: att.pageCount, renderedPages: (att.images || []).length });
             } else if (att.kind === 'excel') {
               const chunks = chunkDocumentText(att.textContent || '', att.name, 450, 30);
               thread.workspaceFiles.push({ id: att.id, name: att.name, kind: 'excel', ingestedBy: 'محاسبه دقیق محلی (۰ توکن)', chunks });
               fullPrompt += `\n\n[فایل اکسل «${att.name}» (${att.sheetCount || 1} شیت، ${chunks.length} بخش با آمار دقیق) در پوشه چت ذخیره شد.]`;
-              uiAttachments.push({ name: att.name, size: att.size, kind: 'excel' });
             } else if (att.kind === 'text') {
               const chunks = chunkDocumentText(att.textContent || '', att.name);
               thread.workspaceFiles.push({ id: att.id, name: att.name, kind: 'text', ingestedBy: 'خوانش محلی', chunks });
               fullPrompt += `\n\n[فایل متنی «${att.name}» (${chunks.length} بخش) در پوشه چت ذخیره شد.]`;
-              uiAttachments.push({ name: att.name, size: att.size, kind: 'text' });
             }
           }
 
           apiContent = imageParts.length ? [{ type: 'text', text: fullPrompt }, ...imageParts] : fullPrompt;
-          if (thread.messages.filter(m => m.role === 'user').length === 0) {
-            thread.title = displayText.slice(0, 34) + (displayText.length > 34 ? '...' : '');
-          }
-          thread.messages.push({ role: 'user', text: displayText, attachments: uiAttachments, apiContent });
-          attachedFiles = [];
-          renderAttachedFilesBar();
-          document.getElementById('fileAttachInput').value = '';
+          userMsgObj.apiContent = apiContent;
         }
 
         isSending = true;
@@ -3511,12 +3567,15 @@
               route.effort = effSpec.value;
             }
 
-            // Reserve headroom when thinking is ON so reasoning_content never starves visible content
+            // Reserve generous headroom whenever thinking is ON or model has mandatory thinking so reasoning NEVER starves visible content
+            const mayThink = effSpec.value !== 'none' || /^(gemini-4|claude-opus-5)/i.test(modelId);
             if (Number.isFinite(maxTokVal) && maxTokVal > 0) {
-              payload.max_tokens = (effSpec.value !== 'none' && maxTokVal <= 4096) ? (maxTokVal + 4096) : maxTokVal;
+              payload.max_tokens = mayThink ? Math.max(maxTokVal + 4096, 8192) : Math.max(maxTokVal, 4096);
+            } else {
+              payload.max_tokens = mayThink ? 8192 : 4096;
             }
 
-            const { res, data } = await callChatCompletionsSafe(payload, 120000);
+            let { res, data } = await callChatCompletionsSafe(payload, 120000);
             if (!res.ok) {
               throw new Error(`خطای API (${res.status}): ${data?.error?.message || data?.message || 'HTTP ' + res.status}`);
             }
@@ -3524,6 +3583,22 @@
             inTokens = data?.usage?.prompt_tokens || history.reduce((s, h) => s + estimateTokens(h.content), 0);
             outTokens = data?.usage?.completion_tokens || estimateTokens(replyText);
             reasoningTokens = Number(data?.usage?.completion_tokens_details?.reasoning_tokens || 0);
+
+            // Hard safety guard: if a thinking model burned all tokens and returned empty, retry once with claude-haiku-5-5 (zero wasted thinking)
+            if (!replyText || replyText.trim() === '(پاسخ خالی دریافت شد)') {
+              const fbPayload = { ...payload, model: 'claude-haiku-5-5', max_tokens: 8192 };
+              delete fbPayload.reasoning_effort;
+              const fb = await callChatCompletionsSafe(fbPayload, 90000);
+              if (fb.res.ok) {
+                const fbReply = extractAssistantReply(fb.data?.choices?.[0]);
+                if (fbReply && fbReply.trim() !== '(پاسخ خالی دریافت شد)') {
+                  replyText = fbReply;
+                  inTokens += (fb.data?.usage?.prompt_tokens || 0);
+                  outTokens += (fb.data?.usage?.completion_tokens || 0);
+                  route.reason = 'بازیابی خودکار از پاسخ خالی (Claude Haiku 5.5)';
+                }
+              }
+            }
           } else {
             await new Promise(r => setTimeout(r, 450));
             inTokens = estimateTokens(apiContent) + 25;
@@ -4234,6 +4309,42 @@
             copyText(codeEl.textContent || '');
             copyCodeBtn.textContent = 'کپی شد!';
             setTimeout(() => { copyCodeBtn.textContent = 'کپی کد'; }, 1400);
+          }
+          return;
+        }
+        const pdfMsgBtn = e.target.closest('button[data-pdf-msg]');
+        if (pdfMsgBtn) {
+          const msgCard = pdfMsgBtn.closest('.flex-1');
+          const contentEl = msgCard ? msgCard.querySelector('.msg-content') : null;
+          if (contentEl) {
+            const win = window.open('', '_blank', 'width=900,height=750');
+            if (win) {
+              win.document.write(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>خروجی PDF - استخر توکن</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet"><style>body{font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;text-align:right;line-height:1.9;font-size:13pt;color:#111;max-width:800px;margin:24px auto;padding:0 20px;}h1,h2,h3{color:#0f172a;margin-top:18px;}table{border-collapse:collapse;width:100%;margin:12px 0;}th,td{border:1px solid #cbd5e1;padding:6px 10px;text-align:right;}th{background:#f1f5f9;}pre,code{font-family:Consolas,monospace;direction:ltr;text-align:left;background:#f8fafc;padding:4px 8px;border-radius:6px;}.katex-display{direction:ltr;margin:14px 0;}@media print{body{margin:0;padding:12mm;}}</style></head><body>${contentEl.innerHTML}<script>setTimeout(()=>window.print(),400);<\/script></body></html>`);
+              win.document.close();
+            } else {
+              showToast('لطفاً پاپ‌آپ مرورگر را برای خروجی PDF مجاز کنید.', 'error');
+            }
+          }
+          return;
+        }
+        const wordMsgBtn = e.target.closest('button[data-word-msg]');
+        if (wordMsgBtn) {
+          const user = getActiveUser();
+          if (!user) return;
+          const th = getActiveThread(user.id);
+          const m = th && th.messages && th.messages[Number(wordMsgBtn.dataset.wordMsg)];
+          if (m && m.text) {
+            const renderedHtml = renderMarkdown(m.text);
+            const wordDoc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="fa" dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:right;line-height:1.8;font-size:12pt;color:#111;}h1,h2,h3{color:#1e293b;margin-top:14pt;}table{border-collapse:collapse;width:100%;margin:10pt 0;}th,td{border:1px solid #cbd5e1;padding:6pt 8pt;text-align:right;}th{background:#f1f5f9;}pre,code{font-family:Consolas,monospace;direction:ltr;text-align:left;background:#f8fafc;padding:4pt;}</style></head><body>${renderedHtml}</body></html>`;
+            const blob = new Blob(['\ufeff', wordDoc], { type: 'application/msword;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            const safeTitle = (th.title || 'tokenpool_output').replace(/[^\u0600-\u06FFa-zA-Z0-9_-]+/g, '_').slice(0, 40) || 'tokenpool_output';
+            a.download = `${safeTitle}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+            showToast('فایل Word (.doc) دانلود شد.', 'success');
           }
           return;
         }
