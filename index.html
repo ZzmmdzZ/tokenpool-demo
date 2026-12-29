@@ -1202,7 +1202,7 @@
       const DEFAULT_TIERS = {
         1: 'qwen4-35b-a3b',
         2: 'claude-haiku-5-5',
-        3: 'claude-haiku-5-5',
+        3: 'gpt-6.1-terra',
         4: 'claude-sonnet-5-5',
         5: 'claude-opus-5-5'
       };
@@ -1249,8 +1249,8 @@
           name: 'اتوپایلوت دانشجویی Early Access (بودجه ۳ میلیون / ۵ نفر)',
           defaultRole: 'دانشجو (Early Access)',
           defaultTeam: 'پایلوت دانشجویی',
-          desc: 'ترکیب هوشمند کلاد + جمنای: خوانش یک‌باره PDF/عکس با Gemini 3.8 Flash، سپس تحلیل فایل، حل تمرین LaTeX و کدنویسی با Claude Haiku 5.5 و Claude Sonnet 5.5 (بدون باگ پاسخ خالی).',
-          tiers: { 1: 'qwen4-35b-a3b', 2: 'claude-haiku-5-5', 3: 'claude-haiku-5-5', 4: 'claude-sonnet-5-5', 5: 'claude-opus-5-5' },
+          desc: 'نسخه V9 بهینه‌سازی‌شده: کار ساده با Qwen4/Haiku 5.5، ریاضی و کد با GPT-6.1 Terra، فایل‌سازی و پروژه سنگین با Claude Sonnet 5.5، و خوانش یک‌باره PDF/عکس با Gemini 3.8 Flash + کش پیشوند و فشرده‌سازی خودکار.',
+          tiers: { 1: 'qwen4-35b-a3b', 2: 'claude-haiku-5-5', 3: 'gpt-6.1-terra', 4: 'claude-sonnet-5-5', 5: 'claude-opus-5-5' },
           efforts: { 1: 'none', 2: 'none', 3: 'none', 4: 'none', 5: 'low' },
           allowedTiers: [1, 2, 3, 4],
           maxThinking: 'medium',
@@ -1395,7 +1395,7 @@
         return {
           currentView: 'landing',
           adminSubTab: 'overview',
-          configVersion: 7,
+          configVersion: 9,
           usdToToman: 300000,
           earlyAccessConfig: {
             enabled: true,
@@ -1403,7 +1403,7 @@
             poolBudgetUsd: 10.0,
             dailySoftCapUsd: 0.085,
             visionReaderModel: 'gemini-3.8-flash',
-            visionFallbackModel: 'gemini-4-neon',
+            visionFallbackModel: 'gemini-helium',
             compactionModel: 'qwen4-35b-a3b',
             autoCompactThreshold: 10,
             keepRecentMessages: 4,
@@ -1478,6 +1478,14 @@
                   parsed.earlyAccessConfig.visionFallbackModel = 'gemini-4-neon';
                 }
                 parsed.configVersion = 7;
+              }
+              if ((parsed.configVersion || 0) < 9) {
+                parsed.tiers = { ...DEFAULT_TIERS };
+                if (parsed.earlyAccessConfig) {
+                  parsed.earlyAccessConfig.visionReaderModel = 'gemini-3.8-flash';
+                  parsed.earlyAccessConfig.visionFallbackModel = 'gemini-helium';
+                }
+                parsed.configVersion = 9;
               }
               if (!parsed.imageConfig) parsed.imageConfig = { ...DEFAULT_IMAGE_CONFIG };
               if (!parsed.selectedChatMode) parsed.selectedChatMode = 'auto';
@@ -1615,9 +1623,13 @@
         return Math.max(1, Math.ceil(String(content).length / 3.2));
       }
 
-      function calcCostUsd(modelId, inTokens, outTokens) {
+      function calcCostUsd(modelId, inTokens, outTokens, cachedTokens = 0) {
         const p = getModelPriceInfo(modelId);
-        return ((inTokens / 1e6) * p.inPrice) + ((outTokens / 1e6) * p.outPrice);
+        const cached = Math.min(Math.max(0, Number(cachedTokens) || 0), Math.max(0, Number(inTokens) || 0));
+        const uncached = Math.max(0, (Number(inTokens) || 0) - cached);
+        // Grounded AvalAI Dec 2026 cache-read discounts: 5% for Qwen4/Opus/Neon/Helium, 10% for Haiku/Sonnet/Gemini-Flash/GPT-6
+        const cacheMult = /qwen4|claude-opus|gemini-4|gemini-helium|deepseek/i.test(String(modelId || '')) ? 0.05 : 0.10;
+        return ((uncached / 1e6) * p.inPrice) + ((cached / 1e6) * p.inPrice * cacheMult) + (((Number(outTokens) || 0) / 1e6) * p.outPrice);
       }
 
       function showToast(msg, type = 'info') {
@@ -2019,7 +2031,10 @@
       }
 
       function sanitizeHistoryForApi(messages, thread = null, currentQuery = '') {
-        // V6 Autopilot: Use runningSummary + last 4-6 exact turns + zero-token retrieved workspace chunks!
+        // V9 Prefix-Stable Prompt Caching + Token-Budgeted RAG:
+        // 1) Frozen static prefix (runningSummary + file index) first so AvalAI automatic prefix caching hits 90%+
+        // 2) Exact prior turns next
+        // 3) Dynamic per-turn BM25 retrieved chunks appended ONLY to the final user turn (never mutating the cached prefix!)
         const keepCount = (thread && thread.runningSummary) ? 4 : 6;
         const windowed = messages
           .filter(m => m.role === 'user' || (m.role === 'assistant' && m.meta !== null))
@@ -2030,24 +2045,46 @@
         if (thread && thread.runningSummary) {
           out.push({
             role: 'system',
-            content: `[حافظه فشرده و مشترک پیام‌های قبلی این گفتگو]\n${thread.runningSummary}`
+            content: `[حافظه فشرده گفتگو]\n${thread.runningSummary}`
           });
         }
 
+        let dynamicChunksSuffix = '';
         if (thread && Array.isArray(thread.workspaceFiles) && thread.workspaceFiles.length) {
-          const ret = retrieveWorkspaceChunks(thread, currentQuery, 3);
-          if (ret.chunks.length) {
-            const chunksBlock = ret.chunks.map(c => `--- [${c.source}${c.page ? ' | صفحه ' + c.page : ''} | بخش ${c.index}] ---\n${c.text}`).join('\n\n');
+          const ret = retrieveWorkspaceChunks(thread, currentQuery, 4);
+          if (ret.fileIndexText) {
             out.push({
               role: 'system',
-              content: `[پوشه پروژه این چت — فایل‌های ذخیره‌شده روی حافظه محلی]\n${ret.fileIndexText}\n\n[فقط بخش‌های مرتبط با سوال فعلی بازیابی شدند تا در مصرف توکن صرفه‌جویی شود]:\n${chunksBlock}`
+              content: `[فایل‌های پوشه این چت]\n${ret.fileIndexText}`
             });
+          }
+          if (ret.chunks.length) {
+            // Strict ~2800-token (~8500 chars) budget for retrieved chunks so input never bloats
+            let charBudget = 8500;
+            const kept = [];
+            for (const c of ret.chunks) {
+              const block = `--- [${c.source}${c.page ? ' | صفحه ' + c.page : ''} | بخش ${c.index}] ---\n${c.text}`;
+              if (charBudget - block.length < 0 && kept.length > 0) break;
+              kept.push(block);
+              charBudget -= block.length;
+            }
+            dynamicChunksSuffix = `\n\n[بخش‌های مرتبط بازیابی‌شده از پوشه چت]:\n${kept.join('\n\n')}`;
           }
         }
 
         windowed.forEach((m, idx) => {
           const raw = m.apiContent || m.text;
-          if (idx === lastIdx || !Array.isArray(raw)) {
+          if (idx === lastIdx) {
+            if (Array.isArray(raw)) {
+              const cloned = raw.map(p => ({ ...p }));
+              if (dynamicChunksSuffix) cloned.push({ type: 'text', text: dynamicChunksSuffix });
+              out.push({ role: m.role, content: cloned });
+            } else {
+              out.push({ role: m.role, content: String(raw || '') + dynamicChunksSuffix });
+            }
+            return;
+          }
+          if (!Array.isArray(raw)) {
             out.push({ role: m.role, content: raw });
             return;
           }
@@ -2140,48 +2177,22 @@
           return finalize(1, efforts[1] || 'none', 'پیام کوتاه (<۲۵ کاراکتر)');
         }
 
-        // Layer 1: Ultra-Cheap LLM-as-a-Router (ONLY first 400 chars, max_tokens: 6, temp: 0)
-        if (!isLive) {
-          const lower = trimmed.toLowerCase();
-          let simTier = 2;
-          let simEffort = 'low';
-          if (/اثبات|برهان|معماری سیستم|تحلیل عمیق/.test(trimmed)) { simTier = 5; simEffort = 'high'; }
-          else if (/انتگرال|مشتق|حد|معادله|فیزیک|الگوریتم|کد|باگ|python|c\+\+|javascript|sql/.test(lower)) { simTier = 3; simEffort = 'medium'; }
-          else if (trimmed.length < 70) { simTier = 1; simEffort = 'none'; }
-          return finalize(simTier, simEffort, 'مسیریاب هوشمند (دمو)');
+        // Layer 1 (V9 Zero-Token 0ms Deterministic Classifier — saves 1 extra API roundtrip on EVERY turn!):
+        const lower = trimmed.toLowerCase();
+        const isHeavyFileOrReport = /تبدیل به وورد|فایل وورد|فایل pdf|فایل پی‌دی‌اف|خروجی pdf|خروجی وورد|مقاله کامل|گزارش کامل|پروژه کامل|معماری سیستم|تحلیل جامع|کامل و تمیز|تمام سوالات|همه سوالات|سری [۰-۹0-9]|word|docx|full report|architecture/i.test(lower);
+        const isMathOrCode = /انتگرال|مشتق|حد|ماتریس|معادله|احتمال|آمار|فیزیک|الگوریتم|کد|دیباگ|باگ|اکسل|پایتون|نمودار|لاتکس|latex|python|c\+\+|java|javascript|sql|matlab|excel|debug|code|proof|اثبات|برهان|تمرین/i.test(lower);
+        const isTrivial = trimmed.length < 65 && !isHeavyFileOrReport && !isMathOrCode && !/تحلیل|مقایسه|خلاصه|توضیح بده|فایل|صفحه|سوال/i.test(lower);
+
+        if (isHeavyFileOrReport) {
+          return finalize(4, efforts[4] || 'none', 'فایل‌سازی / پروژه سنگین (۰ توکن مسیریابی)');
         }
-
-        const snippet = trimmed.slice(0, 400);
-        const routerModel = tiers[1] || 'gpt-6-luna';
-        const routerPrompt = [
-          'Classify the user prompt into "<tier>:<thinking>" to minimize API cost. Heavily bias toward lower tiers (1-3) and lower thinking (low/medium).',
-          'Tiers: 1=casual/translation/simple, 2=general/Persian writing/basic notes, 3=math/physics/coding/debugging, 4=complex document/visual analysis, 5=ONLY hardest proofs or deep architecture.',
-          'Thinking: low, medium, or high (use high ONLY for very hard proofs/multi-step reasoning).',
-          'Reply ONLY with "<digit>:<level>", e.g. "2:low" or "3:medium" or "5:high". No extra words.'
-        ].join('\n');
-
-        try {
-          const routerPayload = {
-            model: routerModel,
-            max_tokens: 16,
-            messages: [
-              { role: 'system', content: routerPrompt },
-              { role: 'user', content: snippet }
-            ]
-          };
-          const routerEff = resolveModelReasoningEffort(routerModel, 'none');
-          if (routerEff.send) routerPayload.reasoning_effort = routerEff.value;
-
-          const { res, data } = await callChatCompletionsSafe(routerPayload, 20000);
-          if (!res.ok) throw new Error('router_http_' + res.status);
-          const rawOut = extractAssistantReply(data?.choices?.[0]).toLowerCase();
-          const m = rawOut.match(/([1-5])(?:\s*[:,\s]\s*(none|low|medium|high))?/);
-          const parsedTier = m ? Number(m[1]) : 2;
-          const parsedEffort = (m && m[2]) ? m[2] : (efforts[parsedTier] || 'low');
-          return finalize(parsedTier, parsedEffort, 'مسیریاب هوشمند');
-        } catch (e) {
-          return finalize(2, efforts[2] || 'low', 'پیش‌فرض سطح ۲');
+        if (isMathOrCode) {
+          return finalize(3, efforts[3] || 'none', 'ریاضی / کدنویسی / تحلیل (۰ توکن مسیریابی)');
         }
+        if (isTrivial) {
+          return finalize(1, efforts[1] || 'none', 'پرسش ساده (۰ توکن مسیریابی)');
+        }
+        return finalize(2, efforts[2] || 'none', 'گفتگوی استاندارد / پیگیری فایل (۰ توکن مسیریابی)');
       }
 
       // ==================== FILE & MULTIMODAL HELPERS ====================
@@ -2258,15 +2269,17 @@
           const page = await pdfDoc.getPage(p);
           const tc = await page.getTextContent();
           const pageText = (tc.items || []).map(it => (it && it.str ? it.str : '')).join(' ').replace(/\s+/g, ' ').trim();
-          const isSparseOrGarbled = pageText.length < 55 || /\uFFFD/.test(pageText);
+          // Persian/math PDFs from LaTeX/Word often have broken glyph order, Arabic Presentation Forms (FB50-FDFF/FE70-FEFF), or split math symbols
+          const hasGarbledPersianOrMath = /[\uFFFD\uFB50-\uFDFF\uFE70-\uFEFF]/.test(pageText) || (pageCount <= 6 && /[\u0600-\u06FF]/.test(pageText) && /[=+\-^∑∫√≤≥≠∞αβγθλπ]|\b\d+\s*[a-zA-Z]\b/.test(pageText));
+          const isSparseOrGarbled = pageText.length < 80 || hasGarbledPersianOrMath;
           if (pageText && !isSparseOrGarbled) {
             textParts.push(`[صفحه ${p}]\n${pageText}`);
           } else {
             sparsePages++;
-            if (pageText) textParts.push(`[صفحه ${p}]\n${pageText}`);
-            if (images.length < maxImagePages) {
+            if (pageText && !hasGarbledPersianOrMath) textParts.push(`[صفحه ${p}]\n${pageText}`);
+            if (images.length < Math.max(maxImagePages, Math.min(pageCount, 6))) {
               const baseVp = page.getViewport({ scale: 1 });
-              const targetScale = Math.min(1.45, 1200 / Math.max(1, baseVp.width));
+              const targetScale = Math.min(1.35, 1100 / Math.max(1, baseVp.width));
               const vp = page.getViewport({ scale: Math.max(0.85, targetScale) });
               const canvas = document.createElement('canvas');
               canvas.width = Math.round(vp.width);
@@ -2275,7 +2288,7 @@
               ctx.fillStyle = '#ffffff';
               ctx.fillRect(0, 0, canvas.width, canvas.height);
               await page.render({ canvasContext: ctx, viewport: vp }).promise;
-              images.push({ dataUrl: canvas.toDataURL('image/jpeg', 0.78), label: `${file.name} - صفحه ${p}` });
+              images.push({ dataUrl: canvas.toDataURL('image/jpeg', 0.75), label: `${file.name} - صفحه ${p}` });
             }
           }
         }
@@ -3094,6 +3107,7 @@
 
           const metaExtras = msg.meta ? `
             <span class="font-mono-num text-[#8a887f]">${msg.meta.inTokens}↑/${msg.meta.outTokens}↓</span>
+            ${msg.meta.cachedTokens ? `<span class="font-mono-num text-cyan-300/90" title="توکن‌های خوانده‌شده از کش با تخفیف ۹۰٪">کش ${Math.round((msg.meta.cachedTokens / Math.max(1, msg.meta.inTokens)) * 100)}%</span>` : ''}
             ${msg.meta.reasoningTokens ? `<span class="font-mono-num text-amber-300/85" title="توکن‌های صرف‌شده در مرحله تفکر">تفکر ${msg.meta.reasoningTokens}</span>` : ''}
             <span class="text-emerald-300/85">${formatToman(msg.meta.costUsd)}</span>
             ${msg.meta.latencyMs ? `<span class="font-mono-num text-[#7b7971]">${(msg.meta.latencyMs / 1000).toFixed(1)}s</span>` : ''}
@@ -3417,6 +3431,12 @@
                 fullPrompt += `\n\n[تصویر پیوست‌شده: ${att.name}]`;
               }
             } else if (att.kind === 'pdf') {
+              const dupFile = thread.workspaceFiles.find(wf => wf.name === att.name && wf.size === att.size && wf.kind === 'pdf');
+              if (dupFile) {
+                showToast(`فایل «${att.name}» قبلاً خوانده شده بود (۰ توکن مصرف شد).`, 'success');
+                fullPrompt += `\n\n[فایل PDF «${att.name}» از قبل در پوشه چت آماده است.]`;
+                continue;
+              }
               let extractedMd = att.textContent || '';
               let ingModel = null;
               if (att.needsVision && att.images && att.images.length && isLiveNow && state.earlyAccessConfig?.enabled !== false) {
@@ -3428,7 +3448,7 @@
                 }
               }
               const chunks = chunkDocumentText(extractedMd || '(فایل بدون متن قابل استخراج)', att.name);
-              thread.workspaceFiles.push({ id: att.id, name: att.name, kind: 'pdf', pageCount: att.pageCount, ingestedBy: ingModel || 'استخراج رایگان مرورگر', chunks });
+              thread.workspaceFiles.push({ id: att.id, name: att.name, size: att.size, kind: 'pdf', pageCount: att.pageCount, ingestedBy: ingModel || 'استخراج رایگان مرورگر', chunks });
               fullPrompt += `\n\n[فایل PDF «${att.name}» (${att.pageCount} صفحه، ${chunks.length} بخش) در پوشه پروژه این چت ذخیره شد.]`;
             } else if (att.kind === 'excel') {
               const chunks = chunkDocumentText(att.textContent || '', att.name, 450, 30);
@@ -3544,6 +3564,7 @@
           let inTokens = 0;
           let outTokens = 0;
           let reasoningTokens = 0;
+          let cachedTokens = 0;
           const actualMode = isLive ? 'live' : 'demo';
 
           if (isLive) {
@@ -3553,12 +3574,20 @@
 
             const maxTokEl = document.getElementById('maxTokensSelect');
             const maxTokVal = maxTokEl ? Number(maxTokEl.value) : 4096;
+            // V9 Lean Byte-Identical Static System Prompt (~145 tokens vs ~480 tokens -> saves ~335 tokens/turn & maximizes prompt cache hits!)
+            const baseSystemPrompt = 'You are an expert, concise AI assistant. Reply in the user language (natural modern Persian when user writes Persian). Lead directly with the answer (zero filler openers). Use clean ##/### headings, numbered steps, Markdown tables when comparing, and $$...$$ / $...$ for all math equations. FILE EXPORT: NEVER say you cannot create a PDF or Word file and NEVER dump raw \\documentclass/Overleaf code unless explicitly asked for .tex source; this app has built-in «خروجی PDF» and «دانلود Word» buttons under every reply, ONLY when the user explicitly asks for a PDF or Word file, output the complete clean Markdown + LaTeX answer and end with: «برای دریافت فایل، روی دکمه **خروجی PDF** یا **دانلود Word** زیر همین پیام کلیک کنید.»';
+            const needsVisualSyntax = /نمودار|شکل|دیاگرام|رسم|کوییز|تست|آزمون|فلوچارت|chart|plot|graph|diagram|svg|mermaid|quiz/i.test(displayText);
+            const finalMessages = [{ role: 'system', content: baseSystemPrompt }, ...history];
+            if (needsVisualSyntax) {
+              // Append visual/quiz formatting instructions AFTER history so static prefix cache stays 100% intact!
+              finalMessages.push({
+                role: 'system',
+                content: 'Visual blocks supported: ```plot (Plotly JSON), ```chart (Chart.js JSON), ```mermaid, ```svg (viewBox="0 0 680 320"), and ```quiz ({ "question": "...", "options": ["..."], "answerIndex": 0, "explanation": "..." }). Use only if directly helpful.'
+              });
+            }
             const payload = {
               model: modelId,
-              messages: [
-                { role: 'system', content: 'You are an expert, warm, and concise AI assistant. Reply in the same language as the user (for Persian: natural, fluent, modern prose). WRITING & STRUCTURE CRAFT: Lead directly with the core answer (zero filler openers like "سوال خوبی پرسیدید" or "در ادامه..."). Organize multi-part answers with clear ##/### headings, numbered lists for steps/proofs, Markdown tables for comparing 3+ items, and callout blockquotes starting with > 💡 **نکته:**, > ⚠️ **هشدار:**, or > ✅ **جمع‌بندی:** for key insights or pitfalls. For long proofs or practice solutions, you may wrap the detailed answer in <details><summary>مشاهده حل گام‌به‌گام</summary>...</details>. Use $$...$$ on its own line for all main math equations/integrals/fractions and $...$ for inline symbols. VISUAL DESIGN SYSTEM: (1) For math function curves, hysteresis loops, calculus/physics graphs, trajectories, or waves, output a ```plot (Plotly JSON) block: { "title": "...", "xRange": [-10,10], "xLabel": "x", "yLabel": "y", "functions": [{ "expr": "sin(x)/x", "name": "f(x)", "color": "#d97757" }], "points": [{ "x": 0, "y": 1, "label": "(0,1)" }] } OR standard Plotly { "data": [...], "layout": {...} }. (2) For physics, mechanics, geometry, optics, or engineering diagrams, output a textbook-grade Editorial 3-Column SVG inside ```svg with viewBox="0 0 680 320": keep ALL geometry strictly in the center (x: 225..455) with ZERO text over the drawing; put ALL labels in two clean side margins (right x="466" text-anchor="start", left x="214" text-anchor="end") as 2-line pairs (class="ed-lbl" title + class="ed-sub" subtitle 18px below, groups >=58px apart) linked by thin leader lines (class="ed-ld") and dots (<circle class="ed-dot" r="2.4"/>); use thin strokes (1.2-1.85px), open chevron <marker> arrowheads, subtle <radialGradient>/<clipPath> shading, and classes ed-surface, ed-surface-line, ed-body, ed-body-shade, ed-inner, ed-zone-cool, ed-zone-warm, ed-vec-main, ed-vec-blue, ed-vec-red, ed-vec-green, ed-vec-amber, ed-vec-muted, ed-ref, ed-ld, ed-dot, ed-lbl, ed-sub. (3) Use ```chart (Chart.js) for bar/pie data, ```mermaid for flowcharts, and ```image-prompt only when a photorealistic illustration is helpful. (4) INTERACTIVE LEARNING: When teaching a concept, you may include a 1-question ```quiz JSON block ({ "question": "...", "options": ["..."], "answerIndex": 0, "explanation": "..." }). At the end of substantive replies, add a ```suggestions JSON array of 2-3 concise follow-up questions in the user language (e.g. ["مثال عددی حل کن", "تست کنکوری بده"]).' },
-                ...history
-              ]
+              messages: finalMessages
             };
 
             const effSpec = resolveModelReasoningEffort(modelId, route.effort || 'none');
@@ -3569,13 +3598,28 @@
 
             // Reserve generous headroom whenever thinking is ON or model has mandatory thinking so reasoning NEVER starves visible content
             const mayThink = effSpec.value !== 'none' || /^(gemini-4|claude-opus-5)/i.test(modelId);
+            const isCheapModel = /^(claude-haiku-5-5|qwen4-35b-a3b|deepseek-v4\.1-flash)/i.test(modelId);
             if (Number.isFinite(maxTokVal) && maxTokVal > 0) {
-              payload.max_tokens = mayThink ? Math.max(maxTokVal + 4096, 8192) : Math.max(maxTokVal, 4096);
+              payload.max_tokens = (mayThink || isCheapModel) ? Math.max(maxTokVal, 8192) : Math.max(maxTokVal, 4096);
             } else {
-              payload.max_tokens = mayThink ? 8192 : 4096;
+              payload.max_tokens = (mayThink || isCheapModel) ? 8192 : 4096;
             }
 
             let { res, data } = await callChatCompletionsSafe(payload, 120000);
+            // If an expensive tier hits 429 insufficient credit, auto-fallback to claude-haiku-5-5 (4096 tokens) so the user still gets an answer!
+            if (!res.ok && res.status === 429 && /insufficient credit/i.test(String(data?.error?.message || data?.message || '')) && !/^claude-haiku-5-5/i.test(modelId)) {
+              showToast('موجودی برای مدل سطح بالا کافی نبود؛ ارسال خودکار با Claude Haiku 5.5...', 'info');
+              const ecoPayload = { ...payload, model: 'claude-haiku-5-5', max_tokens: 4096 };
+              delete ecoPayload.reasoning_effort;
+              const ecoRes = await callChatCompletionsSafe(ecoPayload, 90000);
+              if (ecoRes.res.ok) {
+                res = ecoRes.res;
+                data = ecoRes.data;
+                route.model = 'claude-haiku-5-5';
+                route.tier = 2;
+                route.reason = 'سوییچ خودکار به دلیل محدودیت موجودی';
+              }
+            }
             if (!res.ok) {
               throw new Error(`خطای API (${res.status}): ${data?.error?.message || data?.message || 'HTTP ' + res.status}`);
             }
@@ -3583,6 +3627,7 @@
             inTokens = data?.usage?.prompt_tokens || history.reduce((s, h) => s + estimateTokens(h.content), 0);
             outTokens = data?.usage?.completion_tokens || estimateTokens(replyText);
             reasoningTokens = Number(data?.usage?.completion_tokens_details?.reasoning_tokens || 0);
+            cachedTokens = Number(data?.usage?.prompt_tokens_details?.cached_tokens || data?.usage?.cache_read_input_tokens || 0);
 
             // Hard safety guard: if a thinking model burned all tokens and returned empty, retry once with claude-haiku-5-5 (zero wasted thinking)
             if (!replyText || replyText.trim() === '(پاسخ خالی دریافت شد)') {
@@ -3607,13 +3652,14 @@
           }
 
           const latencyMs = Math.round(performance.now() - t0);
-          const costUsd = calcCostUsd(modelId, inTokens, outTokens);
+          const usedModelId = route.model || modelId;
+          const costUsd = calcCostUsd(usedModelId, inTokens, outTokens, cachedTokens);
           user.spentUsd = Number((user.spentUsd + costUsd).toFixed(6));
 
           thread.messages.push({
             role: 'assistant',
             text: replyText,
-            meta: { model: modelId, tier: route.tier, effort: route.effort || 'none', reason: route.reason, inTokens, outTokens, reasoningTokens, costUsd, latencyMs, mode: actualMode }
+            meta: { model: usedModelId, tier: route.tier, effort: route.effort || 'none', reason: route.reason, inTokens, outTokens, reasoningTokens, cachedTokens, costUsd, latencyMs, mode: actualMode }
           });
           state.logs.push({
             id: 'l_' + Date.now(),
