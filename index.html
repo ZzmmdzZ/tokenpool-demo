@@ -1457,6 +1457,20 @@
                 if (!parsed.liveCredit && (!parsed.usdToToman || parsed.usdToToman === 115000)) parsed.usdToToman = 300000;
                 parsed.configVersion = 4;
               }
+              if ((parsed.configVersion || 0) < 6) {
+                const freshV6 = createCleanState();
+                if (!parsed.earlyAccessConfig) parsed.earlyAccessConfig = freshV6.earlyAccessConfig;
+                const existingCodes = new Set((parsed.users || []).map(u => String(u.code || '').toUpperCase()));
+                for (const defU of freshV6.users) {
+                  if (!existingCodes.has(String(defU.code || '').toUpperCase())) {
+                    parsed.users.push(defU);
+                  }
+                }
+                if (!parsed.apiConfig || !parsed.apiConfig.apiKey || parsed.apiConfig.baseUrl === 'https://api.avalai.ir/v1') {
+                  parsed.apiConfig = { provider: 'cf_proxy', baseUrl: 'https://tokenpool-proxy.mohammadmahdimatinfarid2004.workers.dev/v1', apiKey: parsed.apiConfig?.apiKey || '', mode: 'live' };
+                }
+                parsed.configVersion = 6;
+              }
               if (!parsed.imageConfig) parsed.imageConfig = { ...DEFAULT_IMAGE_CONFIG };
               if (!parsed.selectedChatMode) parsed.selectedChatMode = 'auto';
               parsed.users = parsed.users.map(u => ({
@@ -3662,10 +3676,19 @@
 
       document.getElementById('landingLoginForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const code = document.getElementById('landingCodeInput').value.trim().toUpperCase();
-        const found = state.users.find(u => u.code.toUpperCase() === code);
-        if (!found) { showToast('کد سازمانی معتبر نیست.', 'error'); return; }
+        const code = normalizeFaDigits(document.getElementById('landingCodeInput').value).trim().toUpperCase();
+        const found = state.users.find(u => String(u.code || '').trim().toUpperCase() === code);
+        if (!found) { showToast('کد سازمانی معتبر نیست. از کدهای EA-101 تا EA-105 یا ORG-1001 استفاده کنید.', 'error'); return; }
         state.activeUserId = found.id;
+        // Auto-wire Cloudflare Proxy & student access code so students never need to touch Settings!
+        if (!state.apiConfig || state.apiConfig.provider === 'cf_proxy' || !state.apiConfig.apiKey) {
+          state.apiConfig = {
+            provider: 'cf_proxy',
+            baseUrl: 'https://tokenpool-proxy.mohammadmahdimatinfarid2004.workers.dev/v1',
+            apiKey: found.code,
+            mode: 'live'
+          };
+        }
         saveState();
         document.getElementById('landingUserLoginBox').classList.add('hidden');
         document.getElementById('landingRoleCards').classList.remove('hidden');
