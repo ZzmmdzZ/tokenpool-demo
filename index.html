@@ -382,10 +382,83 @@
     }
 
     /* ==================== V12: CANVAS SPLIT-SCREEN, LIVE TASK CARD & SSE STREAMING ==================== */
-    #canvasPanel {
+    /* V13: Left-Side Chat Files Folder Panel */
+    #filesFolderPanel {
       background: #181714;
-      border-right: 1px solid rgba(255,255,255,0.10);
-      box-shadow: -8px 0 32px rgba(0,0,0,0.45);
+      border-right: 1px solid rgba(255,255,255,0.09);
+      transition: width 0.2s ease, opacity 0.2s ease;
+    }
+    .ws-file-card {
+      background: rgba(34, 33, 29, 0.9);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 0.85rem;
+      padding: 0.65rem 0.75rem;
+      transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    .ws-file-card:hover {
+      border-color: rgba(217,119,87,0.35);
+      background: rgba(40, 39, 34, 0.95);
+    }
+    .ws-file-card.ws-muted {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+
+    /* V13: Gemini-Style Centered & Expandable Canvas Modal */
+    #canvasOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(10, 10, 9, 0.68);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      transition: padding 0.2s ease;
+    }
+    #canvasOverlay.hidden {
+      display: none !important;
+    }
+    #canvasOverlay.canvas-fullscreen {
+      padding: 0;
+      background: #161512;
+    }
+    #canvasPanel {
+      background: #1a1916;
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: 1.25rem;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.65);
+      width: min(94vw, 960px);
+      height: min(88vh, 840px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: width 0.2s ease, height 0.2s ease, border-radius 0.2s ease;
+    }
+    #canvasOverlay.canvas-fullscreen #canvasPanel {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+    }
+    .gemini-canvas-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 0.85rem;
+      padding: 0.7rem 0.95rem;
+      border-radius: 0.95rem;
+      background: linear-gradient(135deg, rgba(217,119,87,0.12), rgba(30,29,25,0.92));
+      border: 1px solid rgba(217,119,87,0.32);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .gemini-canvas-chip:hover {
+      border-color: rgba(217,119,87,0.65);
+      background: linear-gradient(135deg, rgba(217,119,87,0.18), rgba(36,35,30,0.96));
+      transform: translateY(-1px);
     }
     .canvas-tab-btn {
       padding: 0.35rem 0.75rem;
@@ -998,6 +1071,11 @@
             <button id="fontIncBtn" type="button" class="px-2 py-0.5 rounded text-[#b8b5ab] hover:text-white hover:bg-white/10 transition font-mono-num">A+</button>
           </div>
           <span id="chatConnectionBadge" class="text-[10.5px] px-2.5 py-0.5 rounded-full font-medium"></span>
+          <button id="toggleFilesFolderBtn" type="button" title="باز/بستن پوشه فایل‌های این چت" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-[#d6d3c8] transition">
+            <i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-300"></i>
+            <span class="hidden sm:inline">فولدر فایل‌ها</span>
+            <span id="filesFolderCountBadge" class="px-1.5 py-0.2 rounded-full bg-white/10 text-[10px] font-mono-num text-[#faf9f5]">0</span>
+          </button>
           <button id="clearThreadBtn" type="button" title="پاک کردن این گفتگو" class="p-1.5 rounded-lg text-[#8a887f] hover:text-rose-300 hover:bg-white/5 transition">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
@@ -1137,44 +1215,88 @@
       </div>
     </div>
 
-    <!-- V12 Split-Screen Canvas Side Panel -->
-    <aside id="canvasPanel" class="hidden w-full md:w-[46%] lg:w-[48%] shrink-0 h-full flex flex-col z-20 fixed md:static inset-0">
-      <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-[#1c1b18]">
+    <!-- V13 Left-Side Organized Chat Files Folder Panel -->
+    <aside id="filesFolderPanel" class="w-72 shrink-0 h-full hidden lg:flex flex-col z-20 fixed lg:static left-0 top-0 bottom-0 shadow-2xl lg:shadow-none">
+      <div class="px-3.5 py-3 border-b border-white/10 flex items-center justify-between gap-2 bg-[#1c1b18]">
         <div class="flex items-center gap-2 min-w-0">
-          <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(217,119,87,0.16); border: 1px solid rgba(217,119,87,0.3);">
-            <i data-lucide="panel-left" class="w-3.5 h-3.5" style="color: var(--claude-accent);"></i>
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-emerald-500/15 border border-emerald-500/30">
+            <i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-300"></i>
           </div>
           <div class="min-w-0">
-            <div class="text-xs font-bold text-[#faf9f5] truncate">پنجره Canvas</div>
-            <div id="canvasSubtitle" class="text-[10.5px] text-[#8a887f] truncate">پیش‌نمایش و ویرایش زنده سند</div>
+            <div class="text-xs font-bold text-[#faf9f5] truncate">فولدر فایل‌های چت</div>
+            <div id="filesFolderStatusText" class="text-[10px] text-emerald-300/90 truncate">متصل به حافظه زنده مدل</div>
           </div>
         </div>
-        <div class="flex items-center gap-1 bg-[#121210] p-1 rounded-xl border border-white/10">
-          <button id="canvasTabPreview" type="button" class="canvas-tab-btn active">پیش‌نمایش</button>
-          <button id="canvasTabEdit" type="button" class="canvas-tab-btn">ویرایش زنده</button>
-        </div>
-        <div class="flex items-center gap-1">
-          <button id="canvasPdfBtn" type="button" title="خروجی PDF تمیز" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-200 text-[11px] font-semibold transition">
-            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-            <span>PDF</span>
-          </button>
-          <button id="canvasWordBtn" type="button" title="دانلود فایل Word" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-200 text-[11px] font-semibold transition">
-            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-            <span>Word</span>
-          </button>
-          <button id="canvasCopyBtn" type="button" title="کپی متن" class="p-1.5 rounded-lg text-[#9b9990] hover:text-white hover:bg-white/10 transition">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-          </button>
-          <button id="closeCanvasBtn" type="button" title="بستن پنجره Canvas" class="p-1.5 rounded-lg text-[#9b9990] hover:text-white hover:bg-white/10 transition">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
+        <button id="closeFilesFolderBtn" type="button" title="بستن پنل فایل‌ها" class="p-1.5 rounded-lg text-[#9b9990] hover:text-white hover:bg-white/10 transition">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
       </div>
-      <div class="flex-1 overflow-y-auto soft-scroll p-5 relative">
-        <div id="canvasPreviewBody" class="msg-content"></div>
-        <textarea id="canvasEditTextarea" class="hidden w-full h-full min-h-[70vh] p-4" placeholder="متن Markdown و LaTeX را اینجا ویرایش کنید..."></textarea>
+
+      <div class="p-3 border-b border-white/5 flex items-center gap-2">
+        <button id="folderAddFileBtn" type="button" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>افزودن فایل به فولدر</span>
+        </button>
+        <button id="folderClearAllBtn" type="button" title="پاک‌سازی همه فایل‌های فولدر" class="hidden p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/10 text-[#9b9990] hover:text-rose-300 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <div id="filesFolderPendingMount" class="hidden px-3 pt-2.5 space-y-1.5"></div>
+      <div id="filesFolderList" class="flex-1 overflow-y-auto soft-scroll p-3 space-y-2.5"></div>
+
+      <div class="px-3.5 py-2.5 border-t border-white/10 text-[10.5px] text-[#8a887f] flex items-center justify-between gap-2 bg-[#161512]">
+        <span>دسترسی خودکار در همه پیام‌ها</span>
+        <span id="filesFolderChunksBadge" class="font-mono-num text-emerald-300/90">0 بخش</span>
       </div>
     </aside>
+
+    <!-- V13 Gemini-Style Centered & Expandable Canvas Modal -->
+    <div id="canvasOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="پنجره Canvas">
+      <div id="canvasPanel">
+        <div class="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-[#1f1e1a]">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(217,119,87,0.16); border: 1px solid rgba(217,119,87,0.35);">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5" style="color: var(--claude-accent);"></i>
+            </div>
+            <div class="min-w-0">
+              <div id="canvasTitle" class="text-xs font-bold text-[#faf9f5] truncate">پنجره Canvas</div>
+              <div id="canvasSubtitle" class="text-[10.5px] text-[#8a887f] truncate">پیش‌نمایش و ویرایش زنده سند</div>
+            </div>
+          </div>
+          <div id="canvasModeTabs" class="flex items-center gap-1 bg-[#121210] p-1 rounded-xl border border-white/10">
+            <button id="canvasTabPreview" type="button" class="canvas-tab-btn active">پیش‌نمایش</button>
+            <button id="canvasTabEdit" type="button" class="canvas-tab-btn">ویرایش زنده</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="canvasExpandBtn" type="button" title="بزرگ‌نمایی تمام‌صفحه" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-[#faf9f5] text-[11px] font-medium transition">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              <span id="canvasExpandLabel">بزرگ‌نمایی</span>
+            </button>
+            <button id="canvasPdfBtn" type="button" title="خروجی PDF تمیز" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-200 text-[11px] font-semibold transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>PDF</span>
+            </button>
+            <button id="canvasWordBtn" type="button" title="دانلود فایل Word" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-200 text-[11px] font-semibold transition">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+              <span>Word</span>
+            </button>
+            <button id="canvasCopyBtn" type="button" title="کپی متن" class="p-1.5 rounded-lg text-[#9b9990] hover:text-white hover:bg-white/10 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="closeCanvasBtn" type="button" title="بستن (Esc)" class="p-1.5 rounded-lg text-[#9b9990] hover:text-white hover:bg-white/10 transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto soft-scroll p-5 sm:p-8 relative">
+          <div class="max-w-4xl mx-auto h-full">
+            <div id="canvasPreviewBody" class="msg-content"></div>
+            <textarea id="canvasEditTextarea" class="hidden w-full h-full min-h-[68vh] p-4" placeholder="متن Markdown و LaTeX را اینجا ویرایش کنید..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ==================== MODAL: CHAT SETTINGS (API + 5 TIERS) ==================== -->
@@ -2129,25 +2251,59 @@
         return { res, data: { usage }, text: fullText, usage, aborted };
       }
 
-      function openCanvasForMessage(msgIdx, mode = 'preview') {
+      function openCanvasForMessage(msgIdx, mode = 'preview', expanded = false) {
         const user = getActiveUser();
         if (!user) return;
         const th = getActiveThread(user.id);
         const m = th && th.messages && th.messages[msgIdx];
         if (!m || m.role !== 'assistant') return;
-        canvasState = { open: true, msgIdx, mode };
-        const panel = document.getElementById('canvasPanel');
-        if (panel) panel.classList.remove('hidden');
+        canvasState = { open: true, kind: 'message', msgIdx, fileIdx: -1, mode, expanded };
+        const overlay = document.getElementById('canvasOverlay');
+        if (overlay) {
+          overlay.classList.remove('hidden');
+          overlay.classList.toggle('canvas-fullscreen', Boolean(expanded));
+        }
         renderCanvasPanel();
+      }
+
+      function openCanvasForWorkspaceFile(fileIdx) {
+        const user = getActiveUser();
+        if (!user) return;
+        const th = getActiveThread(user.id);
+        const f = th && th.workspaceFiles && th.workspaceFiles[fileIdx];
+        if (!f) return;
+        canvasState = { open: true, kind: 'file', msgIdx: -1, fileIdx, mode: 'preview', expanded: false };
+        const overlay = document.getElementById('canvasOverlay');
+        if (overlay) {
+          overlay.classList.remove('hidden');
+          overlay.classList.remove('canvas-fullscreen');
+        }
+        renderCanvasPanel();
+      }
+
+      function toggleCanvasExpand() {
+        if (!canvasState.open) return;
+        canvasState.expanded = !canvasState.expanded;
+        const overlay = document.getElementById('canvasOverlay');
+        if (overlay) overlay.classList.toggle('canvas-fullscreen', canvasState.expanded);
+        const lbl = document.getElementById('canvasExpandLabel');
+        if (lbl) lbl.textContent = canvasState.expanded ? 'حالت عادی' : 'بزرگ‌نمایی';
+        const btnIcon = document.querySelector('#canvasExpandBtn i');
+        if (btnIcon) btnIcon.setAttribute('data-lucide', canvasState.expanded ? 'minimize-2' : 'maximize-2');
+        if (window.lucide) lucide.createIcons({ root: document.getElementById('canvasPanel') });
       }
 
       function closeCanvasPanel() {
         canvasState.open = false;
-        const panel = document.getElementById('canvasPanel');
-        if (panel) panel.classList.add('hidden');
+        const overlay = document.getElementById('canvasOverlay');
+        if (overlay) {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('canvas-fullscreen');
+        }
       }
 
       function switchCanvasMode(mode) {
+        if (canvasState.kind === 'file') return;
         canvasState.mode = mode;
         renderCanvasPanel();
       }
@@ -2157,16 +2313,43 @@
         const user = getActiveUser();
         if (!user) return;
         const th = getActiveThread(user.id);
-        const m = th && th.messages && th.messages[canvasState.msgIdx];
-        if (!m) {
-          closeCanvasPanel();
-          return;
-        }
         const previewEl = document.getElementById('canvasPreviewBody');
         const editEl = document.getElementById('canvasEditTextarea');
         const tabPrev = document.getElementById('canvasTabPreview');
         const tabEdit = document.getElementById('canvasTabEdit');
+        const tabsWrap = document.getElementById('canvasModeTabs');
+        const titleEl = document.getElementById('canvasTitle');
         const subEl = document.getElementById('canvasSubtitle');
+        const pdfBtn = document.getElementById('canvasPdfBtn');
+        const wordBtn = document.getElementById('canvasWordBtn');
+        const lbl = document.getElementById('canvasExpandLabel');
+        if (lbl) lbl.textContent = canvasState.expanded ? 'حالت عادی' : 'بزرگ‌نمایی';
+
+        if (canvasState.kind === 'file') {
+          const f = th && th.workspaceFiles && th.workspaceFiles[canvasState.fileIdx];
+          if (!f) { closeCanvasPanel(); return; }
+          if (titleEl) titleEl.textContent = f.name;
+          if (subEl) subEl.textContent = `محتوای استخراج‌شده در فولدر چت · ${(f.chunks || []).length} بخش · ${f.ingestedBy || 'خوانش محلی'}`;
+          if (tabsWrap) tabsWrap.classList.add('hidden');
+          if (pdfBtn) pdfBtn.classList.add('hidden');
+          if (wordBtn) wordBtn.classList.add('hidden');
+          if (editEl) editEl.classList.add('hidden');
+          const fullText = (f.chunks || []).map(c => `### ${c.page ? 'صفحه ' + c.page + ' — ' : ''}بخش ${c.index}\n\n${c.text}`).join('\n\n---\n\n');
+          if (previewEl) {
+            previewEl.classList.remove('hidden');
+            previewEl.innerHTML = renderMarkdown(fullText || 'محتوای متنی برای این فایل ثبت نشده است.');
+            hydrateRichBlocks(previewEl);
+          }
+          if (window.lucide) lucide.createIcons({ root: document.getElementById('canvasPanel') });
+          return;
+        }
+
+        const m = th && th.messages && th.messages[canvasState.msgIdx];
+        if (!m) { closeCanvasPanel(); return; }
+        if (tabsWrap) tabsWrap.classList.remove('hidden');
+        if (pdfBtn) pdfBtn.classList.remove('hidden');
+        if (wordBtn) wordBtn.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = 'پنجره Canvas';
         if (subEl) {
           const modelName = m.meta && m.meta.model ? m.meta.model : 'سند ویرایش‌شده';
           subEl.textContent = `${modelName} · ${m.text.length.toLocaleString('fa-IR')} کاراکتر`;
@@ -2190,6 +2373,130 @@
           if (tabEdit) tabEdit.classList.remove('active');
         }
         if (window.lucide) lucide.createIcons({ root: document.getElementById('canvasPanel') });
+      }
+
+      let filesFolderUserClosed = false;
+      function setFilesFolderVisible(show) {
+        const panel = document.getElementById('filesFolderPanel');
+        if (!panel) return;
+        if (show) {
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+          panel.classList.remove('lg:hidden');
+          filesFolderUserClosed = false;
+        } else {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+          panel.classList.remove('lg:flex');
+          filesFolderUserClosed = true;
+        }
+      }
+
+      function toggleFilesFolderPanel() {
+        const panel = document.getElementById('filesFolderPanel');
+        if (!panel) return;
+        const isHidden = panel.classList.contains('hidden') || (window.innerWidth < 1024 && !panel.classList.contains('flex'));
+        setFilesFolderVisible(isHidden);
+      }
+
+      function renderFilesFolderPanel() {
+        const listEl = document.getElementById('filesFolderList');
+        const pendingEl = document.getElementById('filesFolderPendingMount');
+        const countBadge = document.getElementById('filesFolderCountBadge');
+        const chunksBadge = document.getElementById('filesFolderChunksBadge');
+        const statusEl = document.getElementById('filesFolderStatusText');
+        const clearBtn = document.getElementById('folderClearAllBtn');
+        if (!listEl) return;
+
+        const user = getActiveUser();
+        const thread = user ? getActiveThread(user.id) : null;
+        const files = (thread && Array.isArray(thread.workspaceFiles)) ? thread.workspaceFiles : [];
+        const activeFiles = files.filter(f => f && f.enabled !== false);
+        const totalChunks = activeFiles.reduce((s, f) => s + ((f.chunks || []).length), 0);
+
+        if (countBadge) {
+          countBadge.textContent = String(files.length);
+          countBadge.className = files.length
+            ? 'px-1.5 py-0.2 rounded-full bg-emerald-500/25 text-[10px] font-mono-num text-emerald-200'
+            : 'px-1.5 py-0.2 rounded-full bg-white/10 text-[10px] font-mono-num text-[#faf9f5]';
+        }
+        if (chunksBadge) chunksBadge.textContent = `${totalChunks} بخش فعال`;
+        if (statusEl) {
+          statusEl.textContent = files.length
+            ? `${activeFiles.length} از ${files.length} فایل متصل به مدل`
+            : 'آماده دریافت فایل برای این چت';
+        }
+        if (clearBtn) clearBtn.classList.toggle('hidden', files.length === 0);
+
+        // Show pending attachments staged before send
+        if (pendingEl) {
+          if (Array.isArray(attachedFiles) && attachedFiles.length) {
+            pendingEl.classList.remove('hidden');
+            pendingEl.innerHTML = `
+              <div class="text-[10px] font-semibold text-amber-300/90 px-1">در انتظار ارسال به فولدر (${attachedFiles.length}):</div>
+              ${attachedFiles.map(att => `
+                <div class="px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-100 flex items-center justify-between gap-1.5">
+                  <span class="truncate">${escapeHtml(att.name)}</span>
+                  <span class="text-[9.5px] text-amber-300 shrink-0">آماده</span>
+                </div>
+              `).join('')}
+            `;
+          } else {
+            pendingEl.classList.add('hidden');
+            pendingEl.innerHTML = '';
+          }
+        }
+
+        if (!files.length) {
+          listEl.innerHTML = `
+            <div class="h-full min-h-[220px] flex flex-col items-center justify-center text-center px-3 py-6 rounded-2xl border border-dashed border-white/10 bg-[#141411]/60">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center mb-3">
+                <i data-lucide="folder-plus" class="w-5 h-5 text-emerald-300"></i>
+              </div>
+              <div class="text-xs font-semibold text-[#ecebe4]">فولدر این چت خالی است</div>
+              <p class="mt-1.5 text-[11px] text-[#8a887f] leading-relaxed">فایل PDF، اکسل، تصویر یا کد را اینجا آپلود کنید تا مدل در هر لحظه از گفتگو به اطلاعات آن دسترسی داشته باشد.</p>
+            </div>
+          `;
+        } else {
+          listEl.innerHTML = files.map((f, idx) => {
+            const isEnabled = f.enabled !== false;
+            const kindMeta = f.kind === 'pdf'
+              ? { label: 'PDF', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30', icon: 'file-text' }
+              : f.kind === 'excel'
+              ? { label: 'اکسل', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', icon: 'table' }
+              : f.kind === 'image'
+              ? { label: 'تصویر', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30', icon: 'image' }
+              : { label: 'متن/کد', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30', icon: 'file-code' };
+            const pgText = f.pageCount ? ` · ${f.pageCount} صفحه` : '';
+            return `
+              <div class="ws-file-card ${isEnabled ? '' : 'ws-muted'}">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded-md border text-[9.5px] font-semibold shrink-0 ${kindMeta.badge}">${kindMeta.label}</span>
+                    <div class="text-xs font-semibold text-[#faf9f5] truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+                  </div>
+                  <button type="button" data-remove-ws-file="${idx}" title="حذف از فولدر" class="text-[#7b7971] hover:text-rose-300 p-0.5 rounded transition shrink-0">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <div class="mt-1.5 text-[10.5px] text-[#8a887f] flex items-center justify-between gap-1">
+                  <span class="truncate">${(f.chunks || []).length} بخش${pgText}</span>
+                  <span class="text-[9.5px] text-emerald-300/80 shrink-0">${isEnabled ? '● فعال برای مدل' : '○ غیرفعال'}</span>
+                </div>
+                <div class="mt-2 pt-2 border-t border-white/5 flex items-center justify-between gap-1.5">
+                  <button type="button" data-toggle-ws-file="${idx}" class="px-2 py-1 rounded-lg text-[10.5px] font-medium transition ${isEnabled ? 'bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25' : 'bg-white/5 text-[#9b9990] hover:text-white'}">
+                    ${isEnabled ? 'متصل به مدل' : 'فعال‌سازی'}
+                  </button>
+                  <button type="button" data-preview-ws-file="${idx}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[10.5px] text-[#d6d3c8] hover:text-white transition">
+                    <i data-lucide="eye" class="w-3 h-3"></i>
+                    <span>مشاهده</span>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+        if (window.lucide) lucide.createIcons({ root: document.getElementById('filesFolderPanel') });
       }
 
       // ==================== V6 EARLY ACCESS: WORKSPACE CHUNKING, BM25 RETRIEVAL, ONE-TIME VISION & AUTO-COMPACTION ====================
@@ -2245,7 +2552,8 @@
       }
 
       function retrieveWorkspaceChunks(thread, query, topK = 3) {
-        const files = (thread && Array.isArray(thread.workspaceFiles)) ? thread.workspaceFiles : [];
+        const rawFiles = (thread && Array.isArray(thread.workspaceFiles)) ? thread.workspaceFiles : [];
+        const files = rawFiles.filter(f => f && f.enabled !== false);
         if (!files.length) return { chunks: [], fileIndexText: '', estimatedSavedTokens: 0 };
 
         const allChunks = [];
@@ -2317,6 +2625,7 @@
         const hasSummary = Boolean(thread && thread.runningSummary);
         if (!files.length && !hasSummary) {
           bar.classList.add('hidden');
+          renderFilesFolderPanel();
           return;
         }
         bar.classList.remove('hidden');
@@ -2327,6 +2636,7 @@
         }).join('');
         const memChip = hasSummary ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-[10px] text-sky-200">🧠 حافظه فشرده فعال</span>` : '';
         info.innerHTML = `<span class="font-semibold text-emerald-300 ml-1">📁 پوشه چت (${totalChunks} بخش آماده):</span> ${chips} ${memChip}`;
+        renderFilesFolderPanel();
       }
 
       async function prepareExcelAttachment(file) {
@@ -2758,6 +3068,7 @@
         if (!attachedFiles.length) {
           bar.classList.add('hidden');
           list.innerHTML = '';
+          if (typeof renderFilesFolderPanel === 'function') renderFilesFolderPanel();
           return;
         }
         bar.classList.remove('hidden');
@@ -3583,6 +3894,20 @@
               </div>
               <div class="flex-1 min-w-0 overflow-hidden">
                 <div class="msg-content">${renderMarkdown(msg.text)}</div>
+                ${(!isSending && msg.text && msg.text.length >= 320) ? `
+                  <div class="gemini-canvas-chip" data-canvas-msg="${idx}" role="button" tabindex="0" title="باز کردن در پنجره Canvas (قابل بزرگ‌نمایی)">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(217,119,87,0.18); border: 1px solid rgba(217,119,87,0.35);">
+                        <i data-lucide="file-text" class="w-4 h-4" style="color: var(--claude-accent);"></i>
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold text-[#faf9f5] truncate">باز کردن در پنجره Canvas</div>
+                        <div class="text-[10.5px] text-[#9b9990] truncate">پیش‌نمایش تمیز، ویرایش زنده، بزرگ‌نمایی و خروجی PDF / Word</div>
+                      </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-[#faf9f5] shrink-0">باز کردن</span>
+                  </div>
+                ` : ''}
                 ${msg.generatedImage ? `
                   <div class="gen-img-card">
                     <img src="${msg.generatedImage}" alt="تصویر آموزشی تولیدشده" />
@@ -4207,13 +4532,9 @@
           isSending = false;
           setSendingUi(false);
           renderChat();
-          // Auto-open Canvas on desktop when user explicitly asked for a PDF/Word deliverable
-          if (typeof displayText === 'string' && /pdf|پی.?دی.?اف|word|ورد|فایل پاسخ|جزوه|گزارش کامل/i.test(displayText) && window.innerWidth >= 1024) {
-            const lastIdx = thread.messages.length - 1;
-            const lastM = thread.messages[lastIdx];
-            if (lastM && lastM.role === 'assistant' && lastM.text && lastM.text.length >= 300) {
-              openCanvasForMessage(lastIdx, 'preview');
-            }
+          // V13: Auto-reveal left files folder when new files were added (if user didn't explicitly close it)
+          if (Array.isArray(thread.workspaceFiles) && thread.workspaceFiles.length && !filesFolderUserClosed && window.innerWidth >= 1024) {
+            setFilesFolderVisible(true);
           }
         }
       }
@@ -4946,7 +5267,7 @@
           }
           return;
         }
-        const canvasMsgBtn = e.target.closest('button[data-canvas-msg]');
+        const canvasMsgBtn = e.target.closest('[data-canvas-msg]');
         if (canvasMsgBtn) {
           openCanvasForMessage(Number(canvasMsgBtn.dataset.canvasMsg), 'preview');
           return;
@@ -5010,6 +5331,60 @@
         }
       });
       document.getElementById('closeCanvasBtn')?.addEventListener('click', closeCanvasPanel);
+      document.getElementById('canvasExpandBtn')?.addEventListener('click', toggleCanvasExpand);
+      document.getElementById('canvasOverlay')?.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'canvasOverlay') closeCanvasPanel();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && canvasState.open) closeCanvasPanel();
+      });
+      document.getElementById('toggleFilesFolderBtn')?.addEventListener('click', toggleFilesFolderPanel);
+      document.getElementById('closeFilesFolderBtn')?.addEventListener('click', () => setFilesFolderVisible(false));
+      document.getElementById('folderAddFileBtn')?.addEventListener('click', () => {
+        document.getElementById('fileAttachInput')?.click();
+      });
+      document.getElementById('folderClearAllBtn')?.addEventListener('click', () => {
+        const user = getActiveUser();
+        if (!user) return;
+        const th = getActiveThread(user.id);
+        if (th) {
+          th.workspaceFiles = [];
+          saveState();
+          renderWorkspaceFolderBar();
+          showToast('فولدر فایل‌های این گفتگو پاک‌سازی شد.', 'info');
+        }
+      });
+      document.getElementById('filesFolderList')?.addEventListener('click', (e) => {
+        const user = getActiveUser();
+        if (!user) return;
+        const th = getActiveThread(user.id);
+        if (!th || !Array.isArray(th.workspaceFiles)) return;
+        const rmBtn = e.target.closest('button[data-remove-ws-file]');
+        if (rmBtn) {
+          const idx = Number(rmBtn.dataset.removeWsFile);
+          const removed = th.workspaceFiles.splice(idx, 1)[0];
+          saveState();
+          renderWorkspaceFolderBar();
+          if (removed) showToast(`فایل «${removed.name}» از فولدر حذف شد.`, 'info');
+          return;
+        }
+        const togBtn = e.target.closest('button[data-toggle-ws-file]');
+        if (togBtn) {
+          const idx = Number(togBtn.dataset.toggleWsFile);
+          const f = th.workspaceFiles[idx];
+          if (f) {
+            f.enabled = (f.enabled === false) ? true : false;
+            saveState();
+            renderWorkspaceFolderBar();
+            showToast(f.enabled ? `فایل «${f.name}» برای مدل فعال شد.` : `فایل «${f.name}» موقتاً غیرفعال شد.`, 'info');
+          }
+          return;
+        }
+        const prevBtn = e.target.closest('button[data-preview-ws-file]');
+        if (prevBtn) {
+          openCanvasForWorkspaceFile(Number(prevBtn.dataset.previewWsFile));
+        }
+      });
       document.getElementById('canvasTabPreview')?.addEventListener('click', () => switchCanvasMode('preview'));
       document.getElementById('canvasTabEdit')?.addEventListener('click', () => switchCanvasMode('edit'));
       document.getElementById('canvasEditTextarea')?.addEventListener('input', (e) => {
@@ -5025,8 +5400,14 @@
       });
       document.getElementById('canvasCopyBtn')?.addEventListener('click', () => {
         const user = getActiveUser();
-        if (!user || canvasState.msgIdx < 0) return;
+        if (!user) return;
         const th = getActiveThread(user.id);
+        if (canvasState.kind === 'file' && canvasState.fileIdx >= 0) {
+          const f = th && th.workspaceFiles && th.workspaceFiles[canvasState.fileIdx];
+          if (f && f.chunks) copyText(f.chunks.map(c => c.text).join('\n\n'));
+          return;
+        }
+        if (canvasState.msgIdx < 0) return;
         const m = th && th.messages && th.messages[canvasState.msgIdx];
         if (m && m.text) copyText(m.text);
       });
