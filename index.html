@@ -2949,7 +2949,7 @@
 
         // Model selector: Auto 5-Tier Router FIRST, then ONLY this user's allowed tiers
         const modelSel = document.getElementById('chatModelSelect');
-        const tiers = getEffectiveTiersForUser(activeUser).tiers;
+        const tiers = getEffectiveTiersForUser(user).tiers;
         const allowedTiers = getUserAllowedTiers(user);
         let opts = `<option value="auto">⚡ مسیریابی هوشمند (سطوح مجاز: ${allowedTiers.join('،')})</option>`;
         for (const i of allowedTiers) {
