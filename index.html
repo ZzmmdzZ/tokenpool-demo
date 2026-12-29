@@ -1363,7 +1363,7 @@
 
       const PROVIDERS = {
         avalai: { label: 'AvalAI (مستقیم)', baseUrl: 'https://api.avalai.ir/v1' },
-        cf_proxy: { label: 'پروکسی امن Cloudflare (پیشنهادی Early Access)', baseUrl: '' },
+        cf_proxy: { label: 'پروکسی امن Cloudflare (پیشنهادی Early Access)', baseUrl: 'https://tokenpool-proxy.mohammadmahdimatinfarid2004.workers.dev/v1' },
         gemini: { label: 'Google AI Studio', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' },
         openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1' },
         openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1' },
@@ -1416,8 +1416,8 @@
           imageConfig: { ...DEFAULT_IMAGE_CONFIG },
           selectedChatMode: 'auto',
           apiConfig: migratedApi || {
-            provider: 'avalai',
-            baseUrl: 'https://api.avalai.ir/v1',
+            provider: 'cf_proxy',
+            baseUrl: 'https://tokenpool-proxy.mohammadmahdimatinfarid2004.workers.dev/v1',
             apiKey: '',
             mode: 'live'
           },
