@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>استخر توکن سازمانی | TokenPool</title>
+  <title>استخر توکن سازمانی | نسخه Early Access v6 (اتوپایلوت + حافظه مشترک)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -11,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
@@ -952,6 +953,13 @@
       <!-- Floating Claude-Style Composer Box -->
       <div class="w-full max-w-4xl mx-auto px-3 sm:px-7 pb-4 pt-2 shrink-0">
         <form id="chatForm" class="claude-composer p-2.5 sm:p-3">
+          <div id="workspaceFolderBar" class="hidden pb-2 mb-2 border-b border-emerald-500/20 flex items-center justify-between gap-2 text-[11px]">
+            <div id="workspaceFolderInfo" class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0 text-emerald-200/90"></div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="autopilotStatusPill" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-medium">اتوپایلوت فعال</span>
+              <button id="clearWorkspaceBtn" type="button" title="پاک کردن پوشه فایل‌های این چت" class="text-[#9b9990] hover:text-rose-300 px-1.5 py-0.5 rounded hover:bg-white/5 transition text-[10px]">پاک‌سازی پوشه</button>
+            </div>
+          </div>
           <div id="attachedFileBar" class="hidden pb-2.5 mb-2 border-b border-white/10 flex items-center justify-between gap-2">
             <div id="attachedFilesList" class="flex flex-wrap items-center gap-2 flex-1 min-w-0"></div>
             <button id="removeFileBtn" type="button" title="حذف همه پیوست‌ها" class="text-[#9b9990] hover:text-rose-300 p-1 rounded-lg hover:bg-white/5 transition shrink-0">
@@ -971,9 +979,9 @@
           <div class="mt-2 pt-1 flex items-center justify-between gap-2 relative">
             <!-- Right Side: Attach & Advanced Popover -->
             <div class="flex items-center gap-1">
-              <label for="fileAttachInput" title="پیوست تصویر، PDF یا فایل متنی/کد" class="p-2 rounded-xl text-[#9b9990] hover:text-white hover:bg-white/10 cursor-pointer transition flex items-center justify-center">
+              <label for="fileAttachInput" title="پیوست تصویر، PDF، اکسل (XLSX/CSV) یا فایل متنی/کد" class="p-2 rounded-xl text-[#9b9990] hover:text-white hover:bg-white/10 cursor-pointer transition flex items-center justify-center">
                 <i data-lucide="plus" class="w-4 h-4"></i>
-                <input id="fileAttachInput" type="file" multiple accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.csv,.json,.py,.cpp,.c,.h,.js,.ts,.html,.css,.xml,.log" class="hidden" />
+                <input id="fileAttachInput" type="file" multiple accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.pdf,.xlsx,.xls,.csv,.txt,.md,.json,.py,.cpp,.c,.h,.js,.ts,.html,.css,.xml,.log" class="hidden" />
               </label>
               <button id="composerSettingsBtn" type="button" title="تنظیمات سقف خروجی و صفحات PDF" class="p-2 rounded-xl text-[#9b9990] hover:text-white hover:bg-white/10 transition flex items-center justify-center">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
@@ -1192,11 +1200,11 @@
       }
 
       const DEFAULT_TIERS = {
-        1: 'gpt-6-luna',
+        1: 'qwen4-35b-a3b',
         2: 'deepseek-v4.1-flash',
-        3: 'gpt-6.1-terra',
-        4: 'qwen4-max',
-        5: 'gpt-6.2-sol'
+        3: 'deepseek-v4.1-flash',
+        4: 'gemini-4-neon',
+        5: 'gemini-4-neon'
       };
 
       const DEFAULT_TIER_EFFORTS = {
@@ -1213,6 +1221,7 @@
       // Grounded Dec 2026 API pricing (USD per 1M input/output tokens) benchmarked vs gemini-4-neon ($3/$15)
       // Grounded Dec 2026 AvalAI API pricing (USD per 1M input/output tokens) benchmarked vs gemini-4-neon ($3/$15)
       const MODEL_CATALOG = [
+        { id: 'qwen4-35b-a3b', inPrice: 0.06, outPrice: 0.36, vision: false, thinking: true, note: 'فوق‌اقتصادی جدید AvalAI (کانتکست ۱M؛ ۵۰× ارزان‌تر از Neon؛ عالی برای پرسش روزمره و فشرده‌سازی)' },
         { id: 'gpt-6-luna', inPrice: 0.10, outPrice: 0.50, vision: true, thinking: true, note: 'فوق‌ارزان OpenAI برای مکالمه، ترجمه و مسیریاب (۳۰× ارزان‌تر از Neon)' },
         { id: 'claude-haiku-5-5', inPrice: 0.10, outPrice: 0.50, vision: true, thinking: true, note: 'هم‌قیمت Luna با لحن فارسی طبیعی Anthropic (تا ۱۰۰K توکن)' },
         { id: 'qwen3.8-flash', inPrice: 0.15, outPrice: 0.47, vision: true, thinking: true, note: 'فوق‌سریع Alibaba (۲۶۲K کانتکست، متن/تصویر/ویدئو) برای تولید انبوه' },
@@ -1228,10 +1237,28 @@
         { id: 'claude-sonnet-5-5', inPrice: 2.00, outPrice: 10.00, vision: true, thinking: true, note: 'کانتکست ۱M، کپی‌رایتینگ فارسی عالی، کدنویسی و فایل‌سازی حرفه‌ای' },
         { id: 'claude-sonnet-5-6', inPrice: 3.00, outPrice: 15.00, vision: true, thinking: true, note: 'نسخه مرجع قبلی Anthropic برای سازگاری با تنظیمات ذخیره‌شده' },
         { id: 'claude-opus-5-5', inPrice: 4.00, outPrice: 20.00, vision: true, thinking: true, note: 'پرچمدار استدلال عمیق، معماری سیستم، دیباگ ریشه‌ای و راستی‌آزمایی' },
-        { id: 'gemini-4-neon', inPrice: 3.00, outPrice: 15.00, vision: true, thinking: true, isBaseline: true, note: 'مدل مرجع مقایسه (خارج از مسیریابی خودکار برای صرفه‌جویی)' }
+        { id: 'minimax-m4', inPrice: 0.80, outPrice: 3.10, vision: false, thinking: true, note: 'مدل ۱M توکنی جدید AvalAI برای کدنویسی و تحلیل‌های طولانی' },
+        { id: 'glm-5.4', inPrice: 1.40, outPrice: 4.40, vision: false, thinking: true, note: 'مدل ۱M توکنی جدید AvalAI برای استدلال فنی و مهندسی' },
+        { id: 'gemini-4-neon', inPrice: 3.00, outPrice: 15.00, vision: true, thinking: true, isBaseline: true, note: 'خوانش یک‌باره فوق‌دقیق PDF/تصویر اسکن‌شده و استدلال سنگین (۳$/۱۵$ · کش ۰.۱۵$)' }
       ];
 
       const ROLE_PRESET_PACKS = [
+        {
+          id: 'early_access_student',
+          icon: '🚀',
+          name: 'اتوپایلوت دانشجویی Early Access (بودجه ۳ میلیون / ۵ نفر)',
+          defaultRole: 'دانشجو (Early Access)',
+          defaultTeam: 'پایلوت دانشجویی',
+          desc: 'ترکیب هوشمند: خوانش یک‌باره PDF/عکس با Gemini 4 Neon، سپس پاسخ‌گویی، کدنویسی و فشرده‌سازی خودکار با Qwen4-35B و DeepSeek V4.1 برای دوام کامل ۳۰ روزه.',
+          tiers: { 1: 'qwen4-35b-a3b', 2: 'deepseek-v4.1-flash', 3: 'deepseek-v4.1-flash', 4: 'gemini-4-neon', 5: 'gemini-4-neon' },
+          efforts: { 1: 'none', 2: 'none', 3: 'low', 4: 'none', 5: 'medium' },
+          allowedTiers: [1, 2, 3, 4],
+          maxThinking: 'medium',
+          allowUpgrade: true,
+          allowImageGen: false,
+          imageQuota: 0,
+          recommendedBudgetUsd: 2.0
+        },
         {
           id: 'developer',
           icon: '💻',
@@ -1335,7 +1362,8 @@
       };
 
       const PROVIDERS = {
-        avalai: { label: 'AvalAI', baseUrl: 'https://api.avalai.ir/v1' },
+        avalai: { label: 'AvalAI (مستقیم)', baseUrl: 'https://api.avalai.ir/v1' },
+        cf_proxy: { label: 'پروکسی امن Cloudflare (پیشنهادی Early Access)', baseUrl: '' },
         gemini: { label: 'Google AI Studio', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' },
         openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1' },
         openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1' },
@@ -1367,8 +1395,21 @@
         return {
           currentView: 'landing',
           adminSubTab: 'overview',
-          configVersion: 4,
+          configVersion: 6,
           usdToToman: 300000,
+          earlyAccessConfig: {
+            enabled: true,
+            poolBudgetToman: 3000000,
+            poolBudgetUsd: 10.0,
+            dailySoftCapUsd: 0.085,
+            visionReaderModel: 'gemini-4-neon',
+            visionFallbackModel: 'gemini-3.8-flash',
+            compactionModel: 'qwen4-35b-a3b',
+            autoCompactThreshold: 10,
+            keepRecentMessages: 4,
+            totalSavedTokens: 0,
+            totalSavedUsd: 0
+          },
           liveCredit: null,
           tiers: { ...DEFAULT_TIERS },
           tierEfforts: { ...DEFAULT_TIER_EFFORTS },
@@ -1382,8 +1423,12 @@
           },
           models: Array.isArray(migratedModels) && migratedModels.length ? migratedModels : [],
           users: [
-            { id: 'u1', name: 'مدیر ارشد', role: 'مدیر سازمان', team: 'مدیریت', code: 'ORG-1001', allowedTiers: [1, 2, 3, 4, 5], maxThinking: 'high', allowUpgrade: true, budgetUsd: 20, spentUsd: 0, locked: false },
-            { id: 'u2', name: 'عضو تیم', role: 'کاربر', team: 'تیم اصلی', code: 'ORG-1002', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, budgetUsd: 5, spentUsd: 0, locked: false }
+            { id: 'u1', name: 'مدیر استخر (فاندر)', role: 'مدیر سازمان', team: 'مدیریت', code: 'ORG-1001', presetId: 'developer', allowedTiers: [1, 2, 3, 4, 5], maxThinking: 'high', allowUpgrade: true, budgetUsd: 10, spentUsd: 0, locked: false },
+            { id: 'ea1', name: 'دانشجو ۱ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-101', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false },
+            { id: 'ea2', name: 'دانشجو ۲ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-102', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false },
+            { id: 'ea3', name: 'دانشجو ۳ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-103', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false },
+            { id: 'ea4', name: 'دانشجو ۴ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-104', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false },
+            { id: 'ea5', name: 'دانشجو ۵ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-105', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false }
           ],
           activeUserId: 'u1',
           threadsByUser: {},
@@ -1521,6 +1566,8 @@
         const headers = { 'Content-Type': 'application/json' };
         const key = (state.apiConfig.apiKey || '').trim();
         if (key) headers['Authorization'] = `Bearer ${key}`;
+        const activeU = (typeof getActiveUser === 'function') ? getActiveUser() : null;
+        if (activeU && activeU.code) headers['X-Pool-User'] = String(activeU.code);
         return headers;
       }
 
@@ -1680,27 +1727,291 @@
         return attempt;
       }
 
-      function sanitizeHistoryForApi(messages) {
-        // Keep base64 image_url payloads ONLY on the latest user message so follow-up turns don't re-bill old images.
+      // ==================== V6 EARLY ACCESS: WORKSPACE CHUNKING, BM25 RETRIEVAL, ONE-TIME VISION & AUTO-COMPACTION ====================
+      function normalizeFaDigits(str) {
+        return String(str || '')
+          .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+          .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+          .replace(/ي/g, 'ی')
+          .replace(/ك/g, 'ک');
+      }
+
+      function chunkDocumentText(text, sourceName, maxWords = 360, overlapWords = 45) {
+        const clean = normalizeFaDigits(text || '').trim();
+        if (!clean) return [];
+        // Split first by page markers [صفحه X] or question headings if present
+        const sections = clean.split(/(?=\[صفحه\s*\d+\]|^#{1,3}\s+|(?:^|\n)\s*(?:سوال|مسئله|تمرین|Question|Problem)\s*\d+)/gm)
+          .map(s => s.trim())
+          .filter(Boolean);
+        const rawBlocks = sections.length >= 2 ? sections : [clean];
+        const chunks = [];
+        let idx = 1;
+        for (const blk of rawBlocks) {
+          const words = blk.split(/\s+/).filter(Boolean);
+          if (words.length <= maxWords) {
+            const pageM = blk.match(/\[صفحه\s*(\d+)\]/);
+            chunks.push({ id: `c_${idx}`, index: idx, source: sourceName, page: pageM ? Number(pageM[1]) : null, text: blk });
+            idx++;
+          } else {
+            let start = 0;
+            while (start < words.length) {
+              const slice = words.slice(start, start + maxWords).join(' ');
+              const pageM = slice.match(/\[صفحه\s*(\d+)\]/);
+              chunks.push({ id: `c_${idx}`, index: idx, source: sourceName, page: pageM ? Number(pageM[1]) : null, text: slice });
+              idx++;
+              if (start + maxWords >= words.length) break;
+              start += Math.max(50, maxWords - overlapWords);
+            }
+          }
+        }
+        return chunks;
+      }
+
+      function retrieveWorkspaceChunks(thread, query, topK = 3) {
+        const files = (thread && Array.isArray(thread.workspaceFiles)) ? thread.workspaceFiles : [];
+        if (!files.length) return { chunks: [], fileIndexText: '', estimatedSavedTokens: 0 };
+
+        const allChunks = [];
+        let totalRawChars = 0;
+        const indexLines = [];
+        for (const f of files) {
+          const chList = Array.isArray(f.chunks) ? f.chunks : [];
+          indexLines.push(`- ${f.name} (${f.kind === 'excel' ? 'اکسل' : f.kind === 'pdf' ? 'PDF' : f.kind === 'image' ? 'تصویر' : 'متن'} · ${chList.length} بخش${f.ingestedBy ? ' · خوانش یک‌باره با ' + f.ingestedBy : ''})`);
+          for (const ch of chList) {
+            totalRawChars += (ch.text || '').length;
+            allChunks.push(ch);
+          }
+        }
+        if (!allChunks.length) return { chunks: [], fileIndexText: indexLines.join('\n'), estimatedSavedTokens: 0 };
+
+        const qNorm = normalizeFaDigits(query || '').toLowerCase();
+        const pageRef = qNorm.match(/(?:صفحه|page|p\.?)\s*(\d+)/);
+        const qNumRef = qNorm.match(/(?:سوال|مسئله|تمرین|بخش|question|problem|q)\s*(\d+)/);
+        const stopWords = new Set(['از','به','در','با','را','که','این','آن','یک','برای','روی','توی','می','های','است','هست','کن','بده','بگو','رو','هم','یا','تا','بر','شده','شود','the','and','for','with','that','this']);
+        const tokens = qNorm
+          .replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ')
+          .split(/\s+/)
+          .filter(t => t.length >= 2 && !stopWords.has(t));
+
+        const scored = allChunks.map((ch, order) => {
+          const txt = normalizeFaDigits(ch.text || '').toLowerCase();
+          let score = 0;
+          if (pageRef && ch.page && Number(pageRef[1]) === ch.page) score += 25;
+          if (qNumRef) {
+            const n = qNumRef[1];
+            const reQ = new RegExp(`(?:سوال|مسئله|تمرین|question|problem)\\s*${n}\\b`, 'i');
+            if (reQ.test(txt)) score += 30;
+          }
+          for (const tok of tokens) {
+            if (txt.includes(tok)) score += (tok.length >= 4 ? 3.5 : 2.0);
+          }
+          // Slight boost for Excel summary chunk (index 1) whenever excel/chart/table is mentioned
+          if (ch.index === 1 && /اکسل|جدول|ستون|میانگین|مجموع|نمودار|excel|csv|sheet|sum|avg/i.test(qNorm)) {
+            score += 12;
+          }
+          return { ch, score, order };
+        });
+
+        scored.sort((a, b) => (b.score - a.score) || (a.order - b.order));
+        const selected = scored.slice(0, Math.min(topK, scored.length)).map(s => s.ch);
+        const sentChars = selected.reduce((s, c) => s + (c.text || '').length, 0);
+        const savedChars = Math.max(0, totalRawChars - sentChars);
+        return {
+          chunks: selected,
+          fileIndexText: indexLines.join('\n'),
+          estimatedSavedTokens: Math.round(savedChars / 3.2)
+        };
+      }
+
+      function renderWorkspaceFolderBar() {
+        const bar = document.getElementById('workspaceFolderBar');
+        const info = document.getElementById('workspaceFolderInfo');
+        if (!bar || !info) return;
+        const user = getActiveUser();
+        const thread = user ? getActiveThread(user.id) : null;
+        const files = (thread && Array.isArray(thread.workspaceFiles)) ? thread.workspaceFiles : [];
+        const hasSummary = Boolean(thread && thread.runningSummary);
+        if (!files.length && !hasSummary) {
+          bar.classList.add('hidden');
+          return;
+        }
+        bar.classList.remove('hidden');
+        const totalChunks = files.reduce((s, f) => s + ((f.chunks || []).length), 0);
+        const chips = files.map(f => {
+          const icon = f.kind === 'excel' ? '📊' : f.kind === 'pdf' ? '📄' : f.kind === 'image' ? '🖼️' : '📝';
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[10px] text-[#faf9f5]">${icon} ${escapeHtml(f.name)} <span class="text-emerald-300/80">(${(f.chunks || []).length} بخش)</span></span>`;
+        }).join('');
+        const memChip = hasSummary ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-[10px] text-sky-200">🧠 حافظه فشرده فعال</span>` : '';
+        info.innerHTML = `<span class="font-semibold text-emerald-300 ml-1">📁 پوشه چت (${totalChunks} بخش آماده):</span> ${chips} ${memChip}`;
+      }
+
+      async function prepareExcelAttachment(file) {
+        if (!window.XLSX) throw new Error('موتور خوانش اکسل (SheetJS) بارگذاری نشده است.');
+        const buf = await file.arrayBuffer();
+        const wb = window.XLSX.read(buf, { type: 'array' });
+        const sheetSummaries = [];
+        for (const sheetName of wb.SheetNames.slice(0, 5)) {
+          const ws = wb.Sheets[sheetName];
+          const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          if (!rows.length) continue;
+          const headers = (rows[0] || []).map((h, i) => String(h || `ستون_${i + 1}`).trim());
+          const dataRows = rows.slice(1).filter(r => r.some(c => String(c).trim() !== ''));
+          const colStats = [];
+          headers.forEach((h, colIdx) => {
+            const nums = dataRows.map(r => Number(String(r[colIdx] ?? '').replace(/,/g, '').trim())).filter(n => Number.isFinite(n) && String(dataRows[0]?.[colIdx] ?? '').trim() !== '');
+            if (nums.length >= Math.max(1, Math.floor(dataRows.length * 0.5))) {
+              const sum = nums.reduce((a, b) => a + b, 0);
+              const min = Math.min(...nums);
+              const max = Math.max(...nums);
+              const avg = sum / nums.length;
+              colStats.push(`- ${h}: تعداد=${nums.length} | مجموع=${sum.toLocaleString('en-US', { maximumFractionDigits: 3 })} | میانگین=${avg.toLocaleString('en-US', { maximumFractionDigits: 3 })} | کمینه=${min} | بیشینه=${max}`);
+            }
+          });
+          const sampleCsv = [headers.join(' | '), ...dataRows.slice(0, 25).map(r => headers.map((_, i) => String(r[i] ?? '').slice(0, 60)).join(' | '))].join('\n');
+          let block = `[شیت اکسل: ${sheetName} | ردیف‌ها: ${dataRows.length} | ستون‌ها: ${headers.join('، ')}]\n`;
+          if (colStats.length) block += `آمار دقیق محاسبه‌شده (دقت ۱۰۰٪ بدون توهم):\n${colStats.join('\n')}\n`;
+          block += `نمونه داده‌ها (۲۵ سطر اول):\n${sampleCsv}`;
+          if (dataRows.length > 25) {
+            const extraChunks = [];
+            for (let s = 25; s < Math.min(dataRows.length, 250); s += 35) {
+              const part = dataRows.slice(s, s + 35).map((r, idx) => `${s + idx + 1}: ${headers.map((_, i) => String(r[i] ?? '').slice(0, 50)).join(' | ')}`).join('\n');
+              extraChunks.push(`[شیت ${sheetName} — سطرهای ${s + 1} تا ${Math.min(dataRows.length, s + 35)}]\n${part}`);
+            }
+            block += '\n\n' + extraChunks.join('\n\n');
+          }
+          sheetSummaries.push(block);
+        }
+        const fullText = sheetSummaries.join('\n\n');
+        return {
+          id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: file.name,
+          size: file.size,
+          kind: 'excel',
+          sheetCount: wb.SheetNames.length,
+          textContent: fullText,
+          needsVision: false,
+          images: []
+        };
+      }
+
+      async function runOneTimeVisionIngestion(att, user, isLive) {
+        if (!isLive || !att.images || !att.images.length) return { text: att.textContent || '', model: null, costUsd: 0 };
+        const cfg = state.earlyAccessConfig || {};
+        const primaryVision = cfg.visionReaderModel || 'gemini-4-neon';
+        const fallbackVision = cfg.visionFallbackModel || 'gemini-3.8-flash';
+        const promptText = `تو موتور خوانش یک‌باره و دقیق اسناد هستی. تمام متن، شماره سوال‌ها، جدول‌ها، فرمول‌های ریاضی (با LaTeX) و توضیح دقیق نمودارهای این تصاویر را به فارسی تمیز و ساختاریافته با برچسب [صفحه X] استخراج کن. هیچ توضیح اضافه ننویس و هیچ عددی را تغییر نده.`;
+        const contentParts = [{ type: 'text', text: promptText }, ...att.images.map(img => ({ type: 'image_url', image_url: { url: img.dataUrl } }))];
+
+        for (const mId of [primaryVision, fallbackVision]) {
+          try {
+            const payload = {
+              model: mId,
+              max_tokens: 4096,
+              messages: [{ role: 'user', content: contentParts }]
+            };
+            const eff = resolveModelReasoningEffort(mId, 'none');
+            if (eff.send) payload.reasoning_effort = eff.value;
+            const { res, data } = await callChatCompletionsSafe(payload, 90000);
+            if (!res.ok) continue;
+            const extracted = extractAssistantReply(data?.choices?.[0]);
+            const inTok = data?.usage?.prompt_tokens || (att.images.length * 300 + 200);
+            const outTok = data?.usage?.completion_tokens || estimateTokens(extracted);
+            const costUsd = calcCostUsd(mId, inTok, outTok);
+            user.spentUsd = Number((user.spentUsd + costUsd).toFixed(6));
+            state.logs.push({
+              id: 'l_ing_' + Date.now(), time: nowTimeFa(), userId: user.id, userName: user.name, team: user.team,
+              tier: 4, model: mId, inTokens: inTok, outTokens: outTok, costUsd, mode: 'live', status: 'ok'
+            });
+            return { text: extracted, model: mId, costUsd };
+          } catch (e) {}
+        }
+        return { text: att.textContent || '', model: null, costUsd: 0 };
+      }
+
+      async function maybeCompactThreadHistory(thread, user, isLive) {
+        if (!isLive || !thread || !Array.isArray(thread.messages)) return;
+        const cfg = state.earlyAccessConfig || {};
+        const threshold = cfg.autoCompactThreshold || 10;
+        const keepRecent = cfg.keepRecentMessages || 4;
+        const validMsgs = thread.messages.filter(m => m.role === 'user' || (m.role === 'assistant' && m.meta !== null));
+        const alreadyCompacted = Number(thread.compactedCount || 0);
+        const uncompactedOlder = validMsgs.length - keepRecent - alreadyCompacted;
+        if (validMsgs.length < threshold || uncompactedOlder < 6) return;
+
+        const sliceToCompress = validMsgs.slice(alreadyCompacted, validMsgs.length - keepRecent);
+        const transcript = sliceToCompress.map(m => `${m.role === 'user' ? 'کاربر' : 'دستیار'}: ${String(m.text || '').slice(0, 700)}`).join('\n');
+        const compModel = cfg.compactionModel || 'qwen4-35b-a3b';
+        try {
+          const payload = {
+            model: compModel,
+            max_tokens: 600,
+            messages: [
+              { role: 'system', content: 'خلاصه‌ساز حافظه گفتگو هستی. خلاصه قبلی و پیام‌های جدیدتر را در حداکثر ۲۰۰ کلمه فارسی دقیق و فشرده ادغام کن تا تمام تصمیم‌ها، فرمول‌ها، نام فایل‌ها و نتایج حفظ شود.' },
+              { role: 'user', content: `${thread.runningSummary ? 'خلاصه قبلی:\n' + thread.runningSummary + '\n\n' : ''}پیام‌های جدیدتر برای فشرده‌سازی:\n${transcript}` }
+            ]
+          };
+          const { res, data } = await callChatCompletionsSafe(payload, 25000);
+          if (!res.ok) return;
+          const summary = extractAssistantReply(data?.choices?.[0]);
+          if (summary && summary.length > 20) {
+            thread.runningSummary = summary;
+            thread.compactedCount = validMsgs.length - keepRecent;
+            const inTok = data?.usage?.prompt_tokens || estimateTokens(transcript);
+            const outTok = data?.usage?.completion_tokens || estimateTokens(summary);
+            const costUsd = calcCostUsd(compModel, inTok, outTok);
+            user.spentUsd = Number((user.spentUsd + costUsd).toFixed(6));
+            state.logs.push({
+              id: 'l_cmp_' + Date.now(), time: nowTimeFa(), userId: user.id, userName: user.name, team: user.team,
+              tier: 1, model: compModel, inTokens: inTok, outTokens: outTok, costUsd, mode: 'live', status: 'ok'
+            });
+          }
+        } catch (e) {}
+      }
+
+      function sanitizeHistoryForApi(messages, thread = null, currentQuery = '') {
+        // V6 Autopilot: Use runningSummary + last 4-6 exact turns + zero-token retrieved workspace chunks!
+        const keepCount = (thread && thread.runningSummary) ? 4 : 6;
         const windowed = messages
           .filter(m => m.role === 'user' || (m.role === 'assistant' && m.meta !== null))
-          .slice(-8);
+          .slice(-keepCount);
         const lastIdx = windowed.length - 1;
-        return windowed.map((m, idx) => {
+        const out = [];
+
+        if (thread && thread.runningSummary) {
+          out.push({
+            role: 'system',
+            content: `[حافظه فشرده و مشترک پیام‌های قبلی این گفتگو]\n${thread.runningSummary}`
+          });
+        }
+
+        if (thread && Array.isArray(thread.workspaceFiles) && thread.workspaceFiles.length) {
+          const ret = retrieveWorkspaceChunks(thread, currentQuery, 3);
+          if (ret.chunks.length) {
+            const chunksBlock = ret.chunks.map(c => `--- [${c.source}${c.page ? ' | صفحه ' + c.page : ''} | بخش ${c.index}] ---\n${c.text}`).join('\n\n');
+            out.push({
+              role: 'system',
+              content: `[پوشه پروژه این چت — فایل‌های ذخیره‌شده روی حافظه محلی]\n${ret.fileIndexText}\n\n[فقط بخش‌های مرتبط با سوال فعلی بازیابی شدند تا در مصرف توکن صرفه‌جویی شود]:\n${chunksBlock}`
+            });
+          }
+        }
+
+        windowed.forEach((m, idx) => {
           const raw = m.apiContent || m.text;
           if (idx === lastIdx || !Array.isArray(raw)) {
-            return { role: m.role, content: raw };
+            out.push({ role: m.role, content: raw });
+            return;
           }
           const textOnly = raw
             .filter(p => p && p.type === 'text' && typeof p.text === 'string')
             .map(p => p.text)
             .join('\n')
             .trim();
-          return {
+          out.push({
             role: m.role,
-            content: (textOnly || m.text || '') + '\n[تصویر/صفحات PDF این پیام قبلاً بررسی شده است]'
-          };
+            content: (textOnly || m.text || '') + '\n[فایل پیوست این پیام قبلاً خوانده و در پوشه چت ذخیره شده است]'
+          });
         });
+        return out;
       }
 
       function extractAssistantReply(choice) {
@@ -1885,30 +2196,37 @@
         const arrayBuffer = await file.arrayBuffer();
         const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         const pageCount = pdfDoc.numPages;
-        const maxTextPages = Math.min(pageCount, 12);
+        const maxTextPages = Math.min(pageCount, 30);
         const pdfPagesEl = document.getElementById('pdfPagesSelect');
-        const userCap = pdfPagesEl ? Number(pdfPagesEl.value) : 2;
-        const maxImagePages = Math.min(pageCount, Number.isFinite(userCap) && userCap >= 0 ? userCap : 2);
+        const userCap = pdfPagesEl ? Number(pdfPagesEl.value) : 3;
+        const maxImagePages = Math.min(pageCount, Number.isFinite(userCap) && userCap >= 0 ? userCap : 3);
         const textParts = [];
         const images = [];
+        let sparsePages = 0;
 
         for (let p = 1; p <= maxTextPages; p++) {
           const page = await pdfDoc.getPage(p);
           const tc = await page.getTextContent();
           const pageText = (tc.items || []).map(it => (it && it.str ? it.str : '')).join(' ').replace(/\s+/g, ' ').trim();
-          if (pageText) textParts.push(`[صفحه ${p}]\n${pageText}`);
-          if (p <= maxImagePages) {
-            const baseVp = page.getViewport({ scale: 1 });
-            const targetScale = Math.min(1.6, 1300 / Math.max(1, baseVp.width));
-            const vp = page.getViewport({ scale: Math.max(0.9, targetScale) });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(vp.width);
-            canvas.height = Math.round(vp.height);
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: ctx, viewport: vp }).promise;
-            images.push({ dataUrl: canvas.toDataURL('image/jpeg', 0.82), label: `${file.name} - صفحه ${p}` });
+          const isSparseOrGarbled = pageText.length < 55 || /\uFFFD/.test(pageText);
+          if (pageText && !isSparseOrGarbled) {
+            textParts.push(`[صفحه ${p}]\n${pageText}`);
+          } else {
+            sparsePages++;
+            if (pageText) textParts.push(`[صفحه ${p}]\n${pageText}`);
+            if (images.length < maxImagePages) {
+              const baseVp = page.getViewport({ scale: 1 });
+              const targetScale = Math.min(1.45, 1200 / Math.max(1, baseVp.width));
+              const vp = page.getViewport({ scale: Math.max(0.85, targetScale) });
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(vp.width);
+              canvas.height = Math.round(vp.height);
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await page.render({ canvasContext: ctx, viewport: vp }).promise;
+              images.push({ dataUrl: canvas.toDataURL('image/jpeg', 0.78), label: `${file.name} - صفحه ${p}` });
+            }
           }
         }
         return {
@@ -1918,7 +2236,8 @@
           kind: 'pdf',
           pageCount,
           renderedPages: images.length,
-          textContent: textParts.join('\n\n').slice(0, 18000),
+          needsVision: images.length > 0 && sparsePages > 0,
+          textContent: textParts.join('\n\n').slice(0, 60000),
           images
         };
       }
@@ -1937,7 +2256,7 @@
           const thumb = (att.images && att.images[0])
             ? `<img src="${att.images[0].dataUrl}" alt="${escapeHtml(att.name)}" class="w-8 h-8 rounded-lg object-cover border border-white/10 shrink-0" />`
             : `<div class="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0 text-[#d97757]"><i data-lucide="${att.kind === 'pdf' ? 'file-type' : 'file-text'}" class="w-4 h-4"></i></div>`;
-          const extra = att.kind === 'pdf' ? `${att.pageCount} صفحه (${att.renderedPages} تصویر)` : (att.kind === 'image' ? 'تصویر' : 'متن/کد');
+          const extra = att.kind === 'pdf' ? `${att.pageCount} صفحه (${att.needsVision ? att.renderedPages + ' صفحه اسکن' : 'متن رایگان'})` : (att.kind === 'excel' ? `اکسل (${att.sheetCount || 1} شیت)` : (att.kind === 'image' ? 'تصویر' : 'متن/کد'));
           return `
             <div class="inline-flex items-center gap-2 bg-[#1f1e1a] border border-white/10 rounded-xl pl-1.5 pr-2 py-1 max-w-xs">
               ${thumb}
@@ -1963,13 +2282,18 @@
             const lower = (file.name || '').toLowerCase();
             const isImg = (file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif)$/i.test(lower);
             const isPdf = file.type === 'application/pdf' || lower.endsWith('.pdf');
+            const isExcel = /\.(xlsx|xls|csv)$/i.test(lower);
             try {
               if (isImg) {
                 attachedFiles.push(await prepareImageAttachment(file));
               } else if (isPdf) {
-                showToast(`در حال آماده‌سازی PDF «${file.name}»...`, 'info');
+                showToast(`در حال تحلیل هوشمند PDF «${file.name}»...`, 'info');
                 attachedFiles.push(await preparePdfAttachment(file));
-                showToast(`فایل PDF «${file.name}» آماده ارسال شد.`, 'success');
+                showToast(`فایل PDF «${file.name}» آماده ورود به پوشه چت شد.`, 'success');
+              } else if (isExcel) {
+                showToast(`در حال محاسبه دقیق اکسل «${file.name}» (صفر توکن)...`, 'info');
+                attachedFiles.push(await prepareExcelAttachment(file));
+                showToast(`فایل اکسل «${file.name}» با دقت ۱۰۰٪ پردازش شد.`, 'success');
               } else {
                 const txt = await readFileAsText(file);
                 attachedFiles.push({ id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: file.name, size: file.size, kind: 'text', textContent: txt.slice(0, 18000) });
@@ -2592,6 +2916,7 @@
       }
 
       function renderChat() {
+        renderWorkspaceFolderBar();
         const user = getActiveUser();
         if (!user) return;
         ensureUserThreads(user.id);
@@ -2988,21 +3313,54 @@
           const imageParts = [];
           const uiAttachments = [];
 
+          if (!Array.isArray(thread.workspaceFiles)) thread.workspaceFiles = [];
+          const isLiveNow = state.apiConfig.mode === 'live' && Boolean((state.apiConfig.apiKey || '').trim()) && state.apiConfig.baseUrl.startsWith('https://');
+
           for (const att of currentAttachments) {
             if (att.kind === 'image' && att.images && att.images.length) {
-              hasMediaFile = true;
-              for (const img of att.images) imageParts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
-              fullPrompt += `\n\n[تصویر پیوست‌شده: ${att.name}]`;
+              // Autopilot One-Time Vision Read with Gemini 4 Neon, then save to Workspace so follow-ups cost near-zero!
+              if (isLiveNow && state.earlyAccessConfig?.enabled !== false) {
+                showToast(`خوانش یک‌باره تصویر «${att.name}» با Gemini 4 Neon...`, 'info');
+                const ing = await runOneTimeVisionIngestion(att, user, true);
+                if (ing.text) {
+                  const chunks = chunkDocumentText(ing.text, att.name);
+                  thread.workspaceFiles.push({ id: att.id, name: att.name, kind: 'image', ingestedBy: ing.model, chunks });
+                  fullPrompt += `\n\n[تصویر «${att.name}» یک‌بار با ${ing.model} خوانده و در پوشه چت ذخیره شد]`;
+                } else {
+                  hasMediaFile = true;
+                  for (const img of att.images) imageParts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
+                  fullPrompt += `\n\n[تصویر پیوست‌شده: ${att.name}]`;
+                }
+              } else {
+                hasMediaFile = true;
+                for (const img of att.images) imageParts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
+                fullPrompt += `\n\n[تصویر پیوست‌شده: ${att.name}]`;
+              }
               uiAttachments.push({ name: att.name, size: att.size, kind: 'image', dataUrl: att.images[0].dataUrl });
             } else if (att.kind === 'pdf') {
-              hasMediaFile = true;
-              fullPrompt += `\n\n[فایل PDF پیوست‌شده: ${att.name} | تعداد کل صفحات: ${att.pageCount} | تصاویر ارسال‌شده: ${(att.images || []).length} صفحه اول]`;
-              if (att.textContent) fullPrompt += `\n--- متن استخراج‌شده ---\n${att.textContent}`;
-              else fullPrompt += `\n(متن قابل انتخابی یافت نشد؛ محتوا را از تصاویر صفحات بخوان.)`;
-              for (const img of (att.images || [])) imageParts.push({ type: 'image_url', image_url: { url: img.dataUrl } });
+              let extractedMd = att.textContent || '';
+              let ingModel = null;
+              if (att.needsVision && att.images && att.images.length && isLiveNow && state.earlyAccessConfig?.enabled !== false) {
+                showToast(`خوانش یک‌باره صفحات اسکن‌شده PDF «${att.name}» با Gemini 4 Neon...`, 'info');
+                const ing = await runOneTimeVisionIngestion(att, user, true);
+                if (ing.text) {
+                  extractedMd = (extractedMd ? extractedMd + '\n\n' : '') + ing.text;
+                  ingModel = ing.model;
+                }
+              }
+              const chunks = chunkDocumentText(extractedMd || '(فایل بدون متن قابل استخراج)', att.name);
+              thread.workspaceFiles.push({ id: att.id, name: att.name, kind: 'pdf', pageCount: att.pageCount, ingestedBy: ingModel || 'استخراج رایگان مرورگر', chunks });
+              fullPrompt += `\n\n[فایل PDF «${att.name}» (${att.pageCount} صفحه، ${chunks.length} بخش) در پوشه پروژه این چت ذخیره شد.]`;
               uiAttachments.push({ name: att.name, size: att.size, kind: 'pdf', pageCount: att.pageCount, renderedPages: (att.images || []).length });
+            } else if (att.kind === 'excel') {
+              const chunks = chunkDocumentText(att.textContent || '', att.name, 450, 30);
+              thread.workspaceFiles.push({ id: att.id, name: att.name, kind: 'excel', ingestedBy: 'محاسبه دقیق محلی (۰ توکن)', chunks });
+              fullPrompt += `\n\n[فایل اکسل «${att.name}» (${att.sheetCount || 1} شیت، ${chunks.length} بخش با آمار دقیق) در پوشه چت ذخیره شد.]`;
+              uiAttachments.push({ name: att.name, size: att.size, kind: 'excel' });
             } else if (att.kind === 'text') {
-              fullPrompt += `\n\n[فایل متنی: ${att.name}]\n${(att.textContent || '').slice(0, 16000)}`;
+              const chunks = chunkDocumentText(att.textContent || '', att.name);
+              thread.workspaceFiles.push({ id: att.id, name: att.name, kind: 'text', ingestedBy: 'خوانش محلی', chunks });
+              fullPrompt += `\n\n[فایل متنی «${att.name}» (${chunks.length} بخش) در پوشه چت ذخیره شد.]`;
               uiAttachments.push({ name: att.name, size: att.size, kind: 'text' });
             }
           }
@@ -3119,8 +3477,9 @@
           const actualMode = isLive ? 'live' : 'demo';
 
           if (isLive) {
-            // Sliding Window + Base64 Strip Safeguard: last 8 messages, images ONLY on latest turn
-            const history = sanitizeHistoryForApi(thread.messages);
+            // V6 Autopilot: Silent Auto-Compaction + Cross-Model Shared Memory + Hybrid Chunk Retrieval
+            await maybeCompactThreadHistory(thread, user, isLive);
+            const history = sanitizeHistoryForApi(thread.messages, thread, displayText);
 
             const maxTokEl = document.getElementById('maxTokensSelect');
             const maxTokVal = maxTokEl ? Number(maxTokEl.value) : 4096;
@@ -3711,6 +4070,21 @@
         attachedFiles = attachedFiles.filter(a => a.id !== btn.dataset.removeAtt);
         renderAttachedFilesBar();
       });
+      const clearWsBtn = document.getElementById('clearWorkspaceBtn');
+      if (clearWsBtn) {
+        clearWsBtn.addEventListener('click', () => {
+          const u = getActiveUser();
+          const th = u ? getActiveThread(u.id) : null;
+          if (th) {
+            th.workspaceFiles = [];
+            th.runningSummary = '';
+            th.compactedCount = 0;
+            saveState();
+            renderWorkspaceFolderBar();
+            showToast('پوشه فایل‌ها و حافظه فشرده این چت پاک شد.', 'info');
+          }
+        });
+      }
       document.getElementById('removeFileBtn').addEventListener('click', () => {
         attachedFiles = [];
         renderAttachedFilesBar();
