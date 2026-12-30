@@ -2017,12 +2017,16 @@
         catch (e) { return new Date().toTimeString().slice(0, 8); }
       }
       function normalizeBaseUrl(url) { return String(url || '').trim().replace(/\/+$/, ''); }
+      function toSafeAsciiHeader(val) {
+        return String(val || '').replace(/[^\x20-\x7E]/g, '').trim();
+      }
       function buildHeaders() {
         const headers = { 'Content-Type': 'application/json' };
-        const key = (state.apiConfig.apiKey || '').trim();
-        if (key) headers['Authorization'] = `Bearer ${key}`;
-        const activeU = (typeof getActiveUser === 'function') ? getActiveUser() : null;
-        if (activeU && activeU.code) headers['X-Pool-User'] = String(activeU.code);
+        const key = toSafeAsciiHeader(state.apiConfig && state.apiConfig.apiKey);
+        if (key) {
+          headers['Authorization'] = `Bearer ${key}`;
+          headers['X-Pool-User'] = key;
+        }
         return headers;
       }
 
@@ -3976,21 +3980,26 @@
       const SECURE_PROXY_BASE = 'https://tokenpool-proxy.mohammadmahdimatinfarid2004.workers.dev/v1';
 
       function maskAccessCode(code) {
-        const s = String(code || '').trim();
-        if (!s) return '••••';
-        if (s.length <= 6) return '••••' + s.slice(-2);
-        return s.slice(0, 4) + '••••' + s.slice(-4);
+        const s = String(code || '').replace(/[^\x20-\x7E]/g, '').trim();
+        if (!s) return '****';
+        if (s.length <= 6) return '****' + s.slice(-2);
+        return s.slice(0, 4) + '****' + s.slice(-4);
       }
 
       async function verifyTokenWithProxy(accessToken) {
-        const base = (state.apiConfig && state.apiConfig.baseUrl && state.apiConfig.baseUrl.startsWith('https://'))
-          ? state.apiConfig.baseUrl.replace(/\/+$/, '')
+        const cleanTok = toSafeAsciiHeader(accessToken);
+        if (!cleanTok) {
+          return { ok: false, status: 400, message: 'کد دسترسی باید با حروف و اعداد انگلیسی وارد شود.' };
+        }
+        const cfgBase = (state.apiConfig && state.apiConfig.baseUrl) ? String(state.apiConfig.baseUrl).trim().replace(/\/+$/, '') : '';
+        const base = (cfgBase.startsWith('https://') && !cfgBase.includes('avalai.ir'))
+          ? cfgBase
           : SECURE_PROXY_BASE;
         const res = await fetch(`${base}/pool/me`, {
           method: 'GET',
           headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'X-Pool-User': accessToken
+            'Authorization': `Bearer ${cleanTok}`,
+            'X-Pool-User': cleanTok
           }
         });
         const data = await res.json().catch(() => ({}));
