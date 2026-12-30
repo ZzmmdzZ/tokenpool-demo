@@ -989,6 +989,44 @@
               </div>
             </div>
           </div>
+
+          <div class="mt-5 pt-5 border-t border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-[#faf9f5] flex items-center gap-1.5">
+                  <i data-lucide="scan-text" class="w-4 h-4 text-sky-400"></i>
+                  <span>تنظیمات مدل خوانش اسناد و تصویر (Vision OCR)</span>
+                </h3>
+                <p class="text-[11px] text-[#8a887f] mt-0.5">خوانش PDF اسکن‌شده و عکس‌ها فقط یک‌بار با وضوح بالا (1800px–2048px · detail: high · دسته ۲ صفحه‌ای) انجام شده و در کل گفتگو کش می‌شود.</p>
+              </div>
+              <button id="saveVisionConfigBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white transition bg-sky-600 hover:bg-sky-500">
+                ذخیره مدل خوانش
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label for="adminVisionReaderSelect" class="block text-[11px] text-[#9b9990] mb-1">مدل اصلی خوانش (Vision Primary)</label>
+                <select id="adminVisionReaderSelect" class="w-full rounded-lg bg-[#121210] border border-white/15 px-2.5 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                  <option value="gemini-helium">gemini-helium ($1.50/$7.50 · پیشنهادی و متعادل)</option>
+                  <option value="gemini-4-neon">gemini-4-neon ($3.00/$15.00 · حداکثر دقت OCR و دست‌خط)</option>
+                  <option value="gpt-6.2-sol">gpt-6.2-sol ($2.00/$10.00 · دقیق OpenAI برای نمودار و جدول)</option>
+                  <option value="gpt-6.1-terra">gpt-6.1-terra ($1.00/$5.00 · اقتصادی-علمی)</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash ($0.75/$3.75 · سریع و ارزان)</option>
+                  <option value="qwen4-max">qwen4-max ($1.50/$4.50 · چندزبانه و جدول)</option>
+                </select>
+              </div>
+              <div>
+                <label for="adminVisionFallbackSelect" class="block text-[11px] text-[#9b9990] mb-1">مدل پشتیبان خوانش (Vision Fallback)</label>
+                <select id="adminVisionFallbackSelect" class="w-full rounded-lg bg-[#121210] border border-white/15 px-2.5 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                  <option value="gemini-4-neon">gemini-4-neon ($3.00/$15.00 · پیشنهادی پشتیبان)</option>
+                  <option value="gemini-helium">gemini-helium ($1.50/$7.50 · تخصصی PDF و فرمول)</option>
+                  <option value="gpt-6.2-sol">gpt-6.2-sol ($2.00/$10.00 · دقیق OpenAI)</option>
+                  <option value="gpt-6.1-terra">gpt-6.1-terra ($1.00/$5.00 · اقتصادی-علمی)</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash ($0.75/$3.75 · سریع و ارزان)</option>
+                </select>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1855,8 +1893,8 @@
             poolBudgetToman: 3000000,
             poolBudgetUsd: 10.0,
             dailySoftCapUsd: 0.085,
-            visionReaderModel: 'gemini-3.8-flash',
-            visionFallbackModel: 'gemini-helium',
+            visionReaderModel: 'gemini-helium',
+            visionFallbackModel: 'gemini-4-neon',
             compactionModel: 'qwen4-35b-a3b',
             autoCompactThreshold: 10,
             keepRecentMessages: 4,
@@ -1948,6 +1986,12 @@
                   });
                 }
                 parsed.configVersion = 15;
+              }
+              if ((parsed.configVersion || 0) < 16) {
+                if (!parsed.earlyAccessConfig) parsed.earlyAccessConfig = createCleanState().earlyAccessConfig;
+                parsed.earlyAccessConfig.visionReaderModel = 'gemini-helium';
+                parsed.earlyAccessConfig.visionFallbackModel = 'gemini-4-neon';
+                parsed.configVersion = 16;
               }
               if (!parsed.shieldConfig) parsed.shieldConfig = createCleanState().shieldConfig;
               if (!parsed.savingsStats) parsed.savingsStats = createCleanState().savingsStats;
@@ -3312,19 +3356,28 @@
       async function runOneTimeVisionIngestion(att, user, isLive) {
         if (!isLive || !att.images || !att.images.length) return { text: att.textContent || '', model: null, costUsd: 0 };
         const cfg = state.earlyAccessConfig || {};
-        const primaryVision = cfg.visionReaderModel || 'gemini-4-neon';
-        const fallbackVision = cfg.visionFallbackModel || 'gemini-3.8-flash';
-        const promptText = `تو موتور خوانش یک‌باره و دقیق اسناد هستی. تمام متن، شماره سوال‌ها، جدول‌ها، فرمول‌های ریاضی (با LaTeX) و توضیح دقیق نمودارهای این تصاویر را به فارسی تمیز و ساختاریافته با برچسب [صفحه X] استخراج کن. هیچ توضیح اضافه ننویس و هیچ عددی را تغییر نده.`;
+        const primaryVision = cfg.visionReaderModel || 'gemini-helium';
+        const fallbackVision = cfg.visionFallbackModel || 'gemini-4-neon';
 
-        // Process images in batches of up to 3 pages so requests stay fast & reliable
-        const batchSize = 3;
+        // Process images in focused batches of 2 pages with detail:'high' for maximum OCR precision
+        const batchSize = 2;
         const extractedBatches = [];
         let usedModel = null;
         let totalCostUsd = 0;
 
         for (let b = 0; b < att.images.length; b += batchSize) {
           const batchImgs = att.images.slice(b, b + batchSize);
-          const contentParts = [{ type: 'text', text: promptText }, ...batchImgs.map(img => ({ type: 'image_url', image_url: { url: img.dataUrl } }))];
+          const pageHint = batchImgs.map((img, idx) => img.label || `صفحه ${b + idx + 1}`).join(' ، ');
+          const promptText = [
+            `تو موتور OCR و خوانش دقیق علمی-دانشگاهی هستی. فقط محتوای دیده‌شده در این تصویر(ها) (${pageHint}) را عیناً و با ساختار تمیز استخراج کن:`,
+            `1) ابتدای هر صفحه را با برچسب دقیق [صفحه X] مشخص کن.`,
+            `2) هر جدول را به‌صورت کامل به جدول Markdown تبدیل کن؛ هیچ سطر، ستون، واحد اندازه‌گیری، علامت منفی یا رقم اعشاری را حذف، ادغام یا گرد نکن.`,
+            `3) تمام فرمول‌های ریاضی، فیزیک و شیمی را با LaTeX استاندارد ($...$ درون‌خطی و $$...$$ بلوکی) بنویس و زیرنویس‌ها و توان‌ها (مثل x_1 یا 10^{-3}) را دقیق حفظ کن.`,
+            `4) برای هر نمودار یا شکل، عنوان محورها، واحدها، راهنما (legend) و اعداد/نقاط قابل‌خواندن را دقیق گزارش کن.`,
+            `5) اگر عدد یا کلمه‌ای واقعاً ناخوانا یا بریده است، هرگز حدس نزن و فقط [ناخوانا] بنویس.`,
+            `6) هیچ حل، تفسیر، مقدمه یا توضیح اضافه‌ای ننویس؛ صرفاً متن و داده‌های استخراج‌شده را تحویل بده.`
+          ].join('\n');
+          const contentParts = [{ type: 'text', text: promptText }, ...batchImgs.map(img => ({ type: 'image_url', image_url: { url: img.dataUrl, detail: 'high' } }))];
           let batchText = '';
 
           for (const mId of [primaryVision, fallbackVision]) {
@@ -4025,11 +4078,11 @@
         const rawDataUrl = await readFileAsDataUrl(file);
         try {
           const img = await loadImageElement(rawDataUrl);
-          const maxDim = 1600;
+          const maxDim = 2048;
           let w = img.naturalWidth || img.width;
           let h = img.naturalHeight || img.height;
           const needsResize = w > maxDim || h > maxDim;
-          const isHuge = file.size > 700 * 1024;
+          const isHuge = file.size > 1100 * 1024;
           if (!needsResize && !isHuge) {
             return { id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: file.name || 'image.png', size: file.size, kind: 'image', images: [{ dataUrl: rawDataUrl, label: file.name || 'image.png' }] };
           }
@@ -4043,7 +4096,7 @@
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
-          const outUrl = compressCanvasToJpeg(canvas, 1900000);
+          const outUrl = compressCanvasToJpeg(canvas, 2400000);
           return { id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: file.name || 'image.png', size: file.size, kind: 'image', images: [{ dataUrl: outUrl, label: file.name || 'image.png' }] };
         } catch (err) {
           return { id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: file.name || 'image.png', size: file.size, kind: 'image', images: [{ dataUrl: rawDataUrl, label: file.name || 'image.png' }] };
@@ -4080,8 +4133,8 @@
               const effectiveImgCap = (userCap === 0 && textParts.length > 0) ? 0 : Math.max(maxImagePages, Math.min(pageCount, 6));
               if (images.length < effectiveImgCap) {
                 const baseVp = page.getViewport({ scale: 1 });
-                const targetScale = Math.min(1.5, 1300 / Math.max(1, baseVp.width));
-                const vp = page.getViewport({ scale: Math.max(0.85, targetScale) });
+                const targetScale = Math.min(2.0, 1800 / Math.max(1, baseVp.width));
+                const vp = page.getViewport({ scale: Math.max(1.0, targetScale) });
                 const canvas = document.createElement('canvas');
                 canvas.width = Math.round(vp.width);
                 canvas.height = Math.round(vp.height);
@@ -4089,7 +4142,7 @@
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 await page.render({ canvasContext: ctx, viewport: vp }).promise;
-                images.push({ dataUrl: compressCanvasToJpeg(canvas, 1800000), label: `${file.name} - صفحه ${p}` });
+                images.push({ dataUrl: compressCanvasToJpeg(canvas, 2400000), label: `${file.name} - صفحه ${p}` });
               }
             }
             if (typeof page.cleanup === 'function') page.cleanup();
@@ -5027,6 +5080,10 @@ ${chartsHtml}
         if (imgQual) imgQual.value = ic.quality || DEFAULT_IMAGE_CONFIG.quality;
         const usdIn = document.getElementById('adminUsdRateInput');
         if (usdIn) usdIn.value = state.usdToToman || 300000;
+        const vrSel = document.getElementById('adminVisionReaderSelect');
+        if (vrSel) vrSel.value = state.earlyAccessConfig?.visionReaderModel || 'gemini-helium';
+        const vfSel = document.getElementById('adminVisionFallbackSelect');
+        if (vfSel) vfSel.value = state.earlyAccessConfig?.visionFallbackModel || 'gemini-4-neon';
       }
 
       function renderModelCatalogTable() {
@@ -5205,8 +5262,8 @@ ${chartsHtml}
           exportedAt: new Date().toISOString(),
           exchangeRateToman: rate,
           activeVisionConfig: {
-            visionReaderModel: state.earlyAccessConfig?.visionReaderModel || 'gemini-3.8-flash',
-            visionFallbackModel: state.earlyAccessConfig?.visionFallbackModel || 'gemini-helium'
+            visionReaderModel: state.earlyAccessConfig?.visionReaderModel || 'gemini-helium',
+            visionFallbackModel: state.earlyAccessConfig?.visionFallbackModel || 'gemini-4-neon'
           },
           activeTiers: state.tiers,
           activeTierEfforts: state.tierEfforts,
@@ -5884,7 +5941,7 @@ ${chartsHtml}
           for (const att of currentAttachments) {
             if (att.kind === 'image' && att.images && att.images.length) {
               if (isLiveNow && state.earlyAccessConfig?.enabled !== false) {
-                showToast(`در حال خوانش یک‌باره تصویر «${att.name}» با ${state.earlyAccessConfig?.visionReaderModel || 'gemini-3.8-flash'}...`, 'info');
+                showToast(`در حال خوانش یک‌باره تصویر «${att.name}» با ${state.earlyAccessConfig?.visionReaderModel || 'gemini-helium'}...`, 'info');
                 const ing = await runOneTimeVisionIngestion(att, user, true);
                 if (ing.text) {
                   const chunks = chunkDocumentText(ing.text, att.name);
@@ -6695,6 +6752,19 @@ ${chartsHtml}
           saveState();
           renderAdminOverviewStats();
           showToast('تنظیمات تولید تصویر و نرخ دلار ذخیره شد.', 'success');
+        });
+      }
+      const saveVisionBtn = document.getElementById('saveVisionConfigBtn');
+      if (saveVisionBtn) {
+        saveVisionBtn.addEventListener('click', () => {
+          const primary = document.getElementById('adminVisionReaderSelect')?.value || 'gemini-helium';
+          const fallback = document.getElementById('adminVisionFallbackSelect')?.value || 'gemini-4-neon';
+          if (!state.earlyAccessConfig) state.earlyAccessConfig = createCleanState().earlyAccessConfig;
+          state.earlyAccessConfig.visionReaderModel = primary;
+          state.earlyAccessConfig.visionFallbackModel = fallback;
+          saveState();
+          if (typeof renderAdminLogsTab === 'function') renderAdminLogsTab();
+          showToast(`مدل خوانش ذخیره شد: ${primary} (پشتیبان: ${fallback})`, 'success');
         });
       }
 
