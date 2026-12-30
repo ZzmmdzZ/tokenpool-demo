@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>استخر توکن سازمانی | نسخه Early Access v6 (اتوپایلوت + حافظه مشترک)</title>
+  <title>استخر توکن سازمانی | v14 سپر هوشمند صرفه‌جویی توکن</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -683,6 +683,95 @@
           </div>
         </div>
 
+        <!-- V14 Hyperscaler Token-Burn Shield Dashboard & Controls -->
+        <div class="admin-card rounded-2xl p-5 sm:p-6 space-y-4 border border-emerald-500/20">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-500/15 border border-emerald-500/30 shrink-0">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-300"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-sm sm:text-base font-bold text-[#faf9f5]">سپر هوشمند کنترل توکن‌سوزی (معماری v14)</h2>
+                  <span id="shieldEffectivePctBadge" class="text-[10.5px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono-num">سپر ۷ لایه فعال</span>
+                </div>
+                <p class="text-xs text-[#9b9990] mt-0.5">کشینگ لایه‌ای بدون شکست، چسبندگی کش، فشرده‌سازی قبل از انقضا (Idle Compaction)، پاک‌سازی نویز و حالت بقای بودجه ۸۰٪.</p>
+              </div>
+            </div>
+            <div class="text-left">
+              <div class="text-[11px] text-[#9b9990]">کل صرفه‌جویی ثبت‌شده</div>
+              <div id="kpiShieldTotalSavedIrt" class="text-lg sm:text-xl font-extrabold text-emerald-300">۰ تومان</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
+            <div class="rounded-xl bg-[#121210] border border-white/10 p-3">
+              <div class="text-[10.5px] text-[#9b9990]">مسیریاب ۵ سطحی</div>
+              <div id="shieldStatRouter" class="mt-1 font-bold text-[#faf9f5]">۰ تومان</div>
+              <div id="shieldStatSticky" class="mt-0.5 text-[10px] text-cyan-300/85">۰ چسبندگی کش</div>
+            </div>
+            <div class="rounded-xl bg-[#121210] border border-white/10 p-3">
+              <div class="text-[10.5px] text-[#9b9990]">کش پیشوند (۹۰–۹۵٪)</div>
+              <div id="shieldStatCache" class="mt-1 font-bold text-cyan-300">۰ تومان</div>
+              <div id="shieldStatCacheTok" class="mt-0.5 text-[10px] text-[#8a887f] font-mono-num">0 tok</div>
+            </div>
+            <div class="rounded-xl bg-[#121210] border border-white/10 p-3">
+              <div class="text-[10.5px] text-[#9b9990]">RAG و پوشه فایل</div>
+              <div id="shieldStatRag" class="mt-1 font-bold text-emerald-300 font-mono-num">0 tok</div>
+              <div class="mt-0.5 text-[10px] text-[#8a887f]">بخش‌های غیرمرتبط حذف‌شده</div>
+            </div>
+            <div class="rounded-xl bg-[#121210] border border-white/10 p-3">
+              <div class="text-[10.5px] text-[#9b9990]">فشرده‌سازی و نویز</div>
+              <div id="shieldStatCompact" class="mt-1 font-bold text-amber-200 font-mono-num">0 tok</div>
+              <div id="shieldStatIdleCmp" class="mt-0.5 text-[10px] text-[#8a887f]">۰ Idle Compaction</div>
+            </div>
+            <div class="rounded-xl bg-[#121210] border border-white/10 p-3 col-span-2 sm:col-span-1">
+              <div class="text-[10.5px] text-[#9b9990]">کش محلی (۰ تومان)</div>
+              <div id="shieldStatLocal" class="mt-1 font-bold text-indigo-300">۰ پاسخ</div>
+              <div id="shieldStatSurvival" class="mt-0.5 text-[10px] text-[#8a887f]">۰ بقای بودجه</div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-2 cursor-pointer hover:border-white/20 transition">
+              <span class="text-[#d6d3c8]">کشینگ لایه‌ای + کلود</span>
+              <input id="shieldTogglePrefix" type="checkbox" class="accent-emerald-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-2 cursor-pointer hover:border-white/20 transition">
+              <span class="text-[#d6d3c8]">چسبندگی کش (Sticky)</span>
+              <input id="shieldToggleSticky" type="checkbox" class="accent-emerald-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-2 cursor-pointer hover:border-white/20 transition">
+              <span class="text-[#d6d3c8]">Idle Compaction</span>
+              <input id="shieldToggleIdleCompact" type="checkbox" class="accent-emerald-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-2 cursor-pointer hover:border-white/20 transition">
+              <span class="text-[#d6d3c8]">پاک‌سازی نویز لاگ/کد</span>
+              <input id="shieldToggleNoise" type="checkbox" class="accent-emerald-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-2 cursor-pointer hover:border-white/20 transition">
+              <span class="text-[#d6d3c8]">حالت بقای بودجه (۸۰٪)</span>
+              <input id="shieldToggleSurvival" type="checkbox" class="accent-emerald-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-2 cursor-pointer hover:border-white/20 transition">
+              <span class="text-[#d6d3c8]">کش محلی میان‌چتی</span>
+              <input id="shieldToggleLocalCache" type="checkbox" class="accent-emerald-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-2 cursor-pointer hover:border-white/20 transition">
+              <span class="text-[#d6d3c8]">هرس بلوک کدهای قدیمی</span>
+              <input id="shieldToggleBlockPrune" type="checkbox" class="accent-emerald-400 w-4 h-4" />
+            </label>
+            <div class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-1.5">
+              <span class="text-[#9b9990] shrink-0">طول پاسخ:</span>
+              <select id="adminVerbositySelect" class="bg-transparent text-xs text-white focus:outline-none cursor-pointer">
+                <option value="concise" class="bg-[#121210]">فشرده (اقتصادی)</option>
+                <option value="balanced" class="bg-[#121210]">متعادل</option>
+                <option value="detailed" class="bg-[#121210]">تشریحی</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <!-- Live API Connection Card -->
         <div class="admin-card rounded-2xl p-5 sm:p-6">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -1070,7 +1159,12 @@
             <span id="fontSizeLabel" class="px-1.5 text-[10px] text-[#8a887f] font-mono-num">16</span>
             <button id="fontIncBtn" type="button" class="px-2 py-0.5 rounded text-[#b8b5ab] hover:text-white hover:bg-white/10 transition font-mono-num">A+</button>
           </div>
+          <span id="budgetSurvivalBadge" class="hidden text-[10.5px] px-2.5 py-0.5 rounded-full font-semibold bg-amber-500/15 text-amber-200 border border-amber-500/35" title="بیش از ۸۰٪ بودجه مصرف شده — حالت صرفه‌جویی خودکار فعال است">🛡️ بقای بودجه</span>
           <span id="chatConnectionBadge" class="text-[10.5px] px-2.5 py-0.5 rounded-full font-medium"></span>
+          <button id="manualCompactBtn" type="button" title="فشرده‌سازی دستی حافظه گفتگو (/compact) برای کاهش مصرف توکن ورودی" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-[11px] font-medium text-sky-200 transition">
+            <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">فشرده‌سازی</span>
+          </button>
           <button id="toggleFilesFolderBtn" type="button" title="باز/بستن پوشه فایل‌های این چت" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-[#d6d3c8] transition">
             <i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-300"></i>
             <span class="hidden sm:inline">فولدر فایل‌ها</span>
@@ -1193,6 +1287,18 @@
                     <option value="5">۵ صفحه اول</option>
                   </select>
                 </div>
+                <div>
+                  <label for="verbositySelect" class="block text-[11px] text-[#9b9990] mb-1">کنترل طول پاسخ (صرفه‌جویی خروجی)</label>
+                  <select id="verbositySelect" class="w-full rounded-lg bg-[#141411] border border-white/15 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#d97757]">
+                    <option value="concise">فشرده و اقتصادی (کاهش ۴۰–۶۰٪ خروجی)</option>
+                    <option value="balanced" selected>متعادل (پیشنهادی)</option>
+                    <option value="detailed">کامل و تشریحی</option>
+                  </select>
+                </div>
+                <label class="flex items-center justify-between gap-2 pt-1 border-t border-white/10 cursor-pointer">
+                  <span class="text-[11px] text-[#c9c6bc]">پاک‌سازی خودکار نویز لاگ و کد</span>
+                  <input id="composerNoiseStripToggle" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5" />
+                </label>
               </div>
             </div>
 
@@ -1659,7 +1765,35 @@
         return {
           currentView: 'landing',
           adminSubTab: 'overview',
-          configVersion: 10,
+          configVersion: 14,
+          shieldConfig: {
+            prefixCacheLayering: true,
+            stickyCacheRouting: true,
+            idleCompaction: true,
+            idleCompactionMinutes: 5,
+            idleCompactionTokenThreshold: 4500,
+            tokenCompactionThreshold: 6000,
+            noiseStripper: true,
+            verbosityMode: 'balanced',
+            budgetSurvival: true,
+            budgetSurvivalRatio: 0.80,
+            crossThreadLocalCache: true,
+            blockAwarePruning: true
+          },
+          savingsStats: {
+            totalSavedUsd: 0,
+            routerSavedUsd: 0,
+            cacheSavedUsd: 0,
+            localCacheSavedUsd: 0,
+            ragSavedTokens: 0,
+            compactionSavedTokens: 0,
+            noiseSavedTokens: 0,
+            cacheReadTokens: 0,
+            localCacheHits: 0,
+            stickyCacheHits: 0,
+            idleCompactions: 0,
+            survivalDowngrades: 0
+          },
           usdToToman: 300000,
           earlyAccessConfig: {
             enabled: true,
@@ -1751,6 +1885,14 @@
                 }
                 parsed.configVersion = 9;
               }
+              if ((parsed.configVersion || 0) < 14) {
+                const freshV14 = createCleanState();
+                parsed.shieldConfig = { ...freshV14.shieldConfig, ...(parsed.shieldConfig || {}) };
+                parsed.savingsStats = { ...freshV14.savingsStats, ...(parsed.savingsStats || {}) };
+                parsed.configVersion = 14;
+              }
+              if (!parsed.shieldConfig) parsed.shieldConfig = createCleanState().shieldConfig;
+              if (!parsed.savingsStats) parsed.savingsStats = createCleanState().savingsStats;
               if (!parsed.imageConfig) parsed.imageConfig = { ...DEFAULT_IMAGE_CONFIG };
               if (!parsed.selectedChatMode) parsed.selectedChatMode = 'auto';
               parsed.users = parsed.users.map(u => ({
@@ -2026,6 +2168,10 @@
             delete retryPayload.max_tokens;
             adjusted = true;
           }
+          if (/cache_control|content.*string|invalid.*content/.test(errMsg) && Array.isArray(retryPayload.messages)) {
+            retryPayload.messages = stripCacheControlFromMessages(retryPayload.messages);
+            adjusted = true;
+          }
           if (adjusted) {
             attempt = await doFetch(retryPayload);
           }
@@ -2179,6 +2325,10 @@
           if (/max_tokens/.test(errMsg) && /max_completion_tokens/.test(errMsg) && 'max_tokens' in retryBody) {
             retryBody.max_completion_tokens = retryBody.max_tokens;
             delete retryBody.max_tokens;
+            adjusted = true;
+          }
+          if (/cache_control|content.*string|invalid.*content/.test(errMsg) && Array.isArray(retryBody.messages)) {
+            retryBody.messages = stripCacheControlFromMessages(retryBody.messages);
             adjusted = true;
           }
           if (adjusted) {
@@ -2742,30 +2892,408 @@
         return { text: att.textContent || '', model: null, costUsd: 0 };
       }
 
-      async function maybeCompactThreadHistory(thread, user, isLive) {
-        if (!isLive || !thread || !Array.isArray(thread.messages)) return;
+      // ==================== V14 HYPERSCALER TOKEN-BURN SHIELD ENGINE ====================
+      function getShieldConfig() {
+        const defaults = {
+          prefixCacheLayering: true,
+          stickyCacheRouting: true,
+          idleCompaction: true,
+          idleCompactionMinutes: 5,
+          idleCompactionTokenThreshold: 4500,
+          tokenCompactionThreshold: 6000,
+          noiseStripper: true,
+          verbosityMode: 'balanced',
+          budgetSurvival: true,
+          budgetSurvivalRatio: 0.80,
+          crossThreadLocalCache: true,
+          blockAwarePruning: true
+        };
+        return { ...defaults, ...(state.shieldConfig || {}) };
+      }
+
+      function ensureSavingsStats() {
+        if (!state.savingsStats || typeof state.savingsStats !== 'object') {
+          state.savingsStats = {
+            totalSavedUsd: 0, routerSavedUsd: 0, cacheSavedUsd: 0, localCacheSavedUsd: 0,
+            ragSavedTokens: 0, compactionSavedTokens: 0, noiseSavedTokens: 0,
+            cacheReadTokens: 0, localCacheHits: 0, stickyCacheHits: 0, idleCompactions: 0, survivalDowngrades: 0
+          };
+        }
+        return state.savingsStats;
+      }
+
+      function stripCacheControlFromMessages(messages) {
+        if (!Array.isArray(messages)) return messages;
+        return messages.map(m => {
+          if (!m || !Array.isArray(m.content)) return m;
+          const cleaned = m.content.map(part => {
+            if (!part || typeof part !== 'object') return part;
+            const copy = { ...part };
+            delete copy.cache_control;
+            return copy;
+          });
+          if (cleaned.length === 1 && cleaned[0] && cleaned[0].type === 'text' && typeof cleaned[0].text === 'string') {
+            return { ...m, content: cleaned[0].text };
+          }
+          return { ...m, content: cleaned };
+        });
+      }
+
+      function applyClaudeCacheBreakpoints(modelId, messages) {
+        const cfg = getShieldConfig();
+        if (!cfg.prefixCacheLayering || !/claude/i.test(String(modelId || '')) || !Array.isArray(messages) || messages.length < 2) {
+          return messages;
+        }
+        const totalPrefixEst = messages.slice(0, -1).reduce((s, m) => s + estimateTokens(m.content), 0);
+        if (totalPrefixEst < 512) return messages;
+
+        const out = messages.map(m => ({ ...m }));
+        const markMsg = (idx) => {
+          const msg = out[idx];
+          if (!msg) return;
+          if (typeof msg.content === 'string' && msg.content.trim()) {
+            msg.content = [{ type: 'text', text: msg.content, cache_control: { type: 'ephemeral' } }];
+          } else if (Array.isArray(msg.content) && msg.content.length) {
+            const cloned = msg.content.map(p => ({ ...p }));
+            cloned[cloned.length - 1] = { ...cloned[cloned.length - 1], cache_control: { type: 'ephemeral' } };
+            msg.content = cloned;
+          }
+        };
+        markMsg(0);
+        if (out.length >= 3) markMsg(out.length - 2);
+        return out;
+      }
+
+      function compressPromptNoise(rawText) {
+        const cfg = getShieldConfig();
+        const original = String(rawText || '');
+        if (!cfg.noiseStripper || original.length < 900) {
+          return { text: original, savedTokens: 0, notes: [] };
+        }
+        const hasHeavyLatex = (original.match(/\\(frac|int|sum|begin|matrix|sqrt)/g) || []).length >= 5;
+        let text = original;
+        const notes = [];
+
+        const noAnsi = text.replace(/\x1B\[[0-9;]*[A-Za-z]/g, '');
+        if (noAnsi.length < text.length) {
+          text = noAnsi;
+          notes.push('حذف کدهای ANSI');
+        }
+
+        const collapsedBlanks = text.replace(/\n{3,}/g, '\n\n');
+        if (collapsedBlanks.length < text.length - 40) {
+          text = collapsedBlanks;
+          notes.push('فشرده‌سازی خطوط خالی');
+        }
+
+        const lines = text.split('\n');
+        if (!hasHeavyLatex && lines.length >= 18) {
+          const outLines = [];
+          let i = 0;
+          let dupRemoved = 0;
+          const normalizeLogLine = (ln) => ln.replace(/\d{2}:\d{2}:\d{2}(?:\.\d+)?/g, 'TS').replace(/\b\d+\b/g, 'N').trim();
+          while (i < lines.length) {
+            const cur = lines[i];
+            const curNorm = normalizeLogLine(cur);
+            let run = 1;
+            if (curNorm.length >= 10) {
+              while (i + run < lines.length && normalizeLogLine(lines[i + run]) === curNorm) {
+                run++;
+              }
+            }
+            outLines.push(cur);
+            if (run >= 3) {
+              outLines.push(`[... ×${run - 1} خط تکراری مشابه برای صرفه‌جویی توکن حذف شد ...]`);
+              dupRemoved += (run - 1);
+            } else if (run === 2) {
+              outLines.push(lines[i + 1]);
+            }
+            i += run;
+          }
+          if (dupRemoved >= 3) {
+            text = outLines.join('\n');
+            notes.push(`حذف ${dupRemoved} خط تکراری`);
+          }
+        }
+
+        const stackLines = text.split('\n');
+        if (!hasHeavyLatex && stackLines.length >= 25) {
+          let internalFrames = 0;
+          const prunedStack = [];
+          for (let idx = 0; idx < stackLines.length; idx++) {
+            const ln = stackLines[idx];
+            const isInternalFrame = /^\s*(at\s+.*(?:node_modules|node:internal|webpack:)|File\s+".*(?:site-packages|dist-packages)\/)/.test(ln);
+            if (isInternalFrame) {
+              internalFrames++;
+              if (internalFrames <= 2) prunedStack.push(ln);
+            } else {
+              if (internalFrames > 2) {
+                prunedStack.push(`    [... ${internalFrames - 2} فریم داخلی کتابخانه حذف شد ...]`);
+              }
+              internalFrames = 0;
+              prunedStack.push(ln);
+            }
+          }
+          if (internalFrames > 2) {
+            prunedStack.push(`    [... ${internalFrames - 2} فریم داخلی کتابخانه حذف شد ...]`);
+          }
+          const joined = prunedStack.join('\n');
+          if (joined.length < text.length - 120) {
+            text = joined;
+            notes.push('فشرده‌سازی Stack Trace');
+          }
+        }
+
+        const savedTokens = Math.max(0, estimateTokens(original) - estimateTokens(text));
+        if (savedTokens < 40) return { text: original, savedTokens: 0, notes: [] };
+        return { text, savedTokens, notes };
+      }
+
+      function pruneBlockAwareHistory(rawText, role) {
+        const cfg = getShieldConfig();
+        let txt = String(rawText || '');
+        if (!cfg.blockAwarePruning) {
+          if (role === 'assistant' && txt.length > 2200) {
+            return { text: txt.slice(0, 1200) + '\n\n[... بخش میانی برای صرفه‌جویی توکن فشرده شد ...]\n\n' + txt.slice(-600), savedTokens: Math.max(0, estimateTokens(txt) - 600) };
+          }
+          return { text: txt, savedTokens: 0 };
+        }
+
+        const origTok = estimateTokens(txt);
+        txt = txt.replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (full, lang, body) => {
+          const lineCount = body.split('\n').length;
+          if (lineCount > 35 && body.length > 1200) {
+            const head = body.split('\n').slice(0, 6).join('\n');
+            return '```' + (lang || '') + '\n' + head + `\n// [... ${lineCount - 6} خط کد قبلی برای صرفه‌جویی توکن فشرده شد ...]\n` + '```';
+          }
+          return full;
+        });
+
+        if (txt.length > 2400) {
+          const head = txt.slice(0, 1250);
+          const tail = txt.slice(-650);
+          const headFences = (head.match(/```/g) || []).length;
+          const tailFences = (tail.match(/```/g) || []).length;
+          const closeFix = (headFences % 2 === 1) ? '\n```\n' : '\n\n';
+          const openFix = (tailFences % 2 === 1) ? '\n```\n' : '\n\n';
+          txt = head + closeFix + '[... بخش میانی پیام قدیمی برای صرفه‌جویی توکن فشرده شد ...]' + openFix + tail;
+        }
+        const savedTokens = Math.max(0, origTok - estimateTokens(txt));
+        return { text: txt, savedTokens };
+      }
+
+      function getBudgetSurvivalStatus(user) {
+        const cfg = getShieldConfig();
+        if (!cfg.budgetSurvival || !user || !Number.isFinite(Number(user.budgetUsd)) || Number(user.budgetUsd) <= 0) {
+          return { active: false, ratio: 0, remainingUsd: 0 };
+        }
+        const ratio = (Number(user.spentUsd) || 0) / Number(user.budgetUsd);
+        const threshold = Number(cfg.budgetSurvivalRatio) || 0.80;
+        return {
+          active: ratio >= threshold && ratio < 1.0,
+          ratio,
+          remainingUsd: Math.max(0, Number(user.budgetUsd) - (Number(user.spentUsd) || 0))
+        };
+      }
+
+      function evaluateCacheStickyRouting({ route, thread, user, forceUpgrade, hasMediaFile }) {
+        const cfg = getShieldConfig();
+        if (!cfg.stickyCacheRouting || !thread || forceUpgrade || hasMediaFile || !route || !route.tier) {
+          return { route, stickyApplied: false };
+        }
+        const lastModel = thread.lastModelId;
+        const lastTier = Number(thread.lastTier || 0);
+        const lastAt = Number(thread.lastRequestAt || 0);
+        if (!lastModel || !lastTier || !lastAt || lastModel === route.model) {
+          return { route, stickyApplied: false };
+        }
+        const ageMs = Date.now() - lastAt;
+        const ttlMs = /claude/i.test(lastModel) ? 55 * 60 * 1000 : 5 * 60 * 1000;
+        if (ageMs > ttlMs) return { route, stickyApplied: false };
+
+        const validAll = (thread.messages || []).filter(m => m.role === 'user' || (m.role === 'assistant' && m.meta !== null));
+        const startIdx = (Number.isFinite(thread.compactedCount) && thread.compactedCount > 0)
+          ? Math.max(0, Math.min(thread.compactedCount, validAll.length - 4))
+          : Math.max(0, validAll.length - 10);
+        const prefixTok = validAll.slice(startIdx, -1).reduce((s, m) => s + estimateTokens(m.text), 0);
+        if (prefixTok < 1200) return { route, stickyApplied: false };
+
+        if (lastTier < route.tier || (lastTier - route.tier) > 1) {
+          return { route, stickyApplied: false };
+        }
+
+        const warmPrice = getModelPriceInfo(lastModel);
+        const coldPrice = getModelPriceInfo(route.model);
+        const warmCacheMult = /qwen4|claude-opus|gemini-4|gemini-helium|deepseek/i.test(lastModel) ? 0.05 : 0.10;
+        const estOutTok = 550;
+        const costStayWarm = ((prefixTok / 1e6) * warmPrice.inPrice * warmCacheMult) + ((estOutTok / 1e6) * warmPrice.outPrice);
+        const costSwitchCold = ((prefixTok / 1e6) * coldPrice.inPrice) + ((estOutTok / 1e6) * coldPrice.outPrice);
+
+        if (costStayWarm <= costSwitchCold * 1.08) {
+          return {
+            route: {
+              ...route,
+              tier: lastTier,
+              model: lastModel,
+              reason: 'چسبندگی کش گرم (جلوگیری از Cache Miss)'
+            },
+            stickyApplied: true
+          };
+        }
+        return { route, stickyApplied: false };
+      }
+
+      function tokenizeForJaccard(str) {
+        const stop = new Set(['از','به','در','با','را','که','این','آن','یک','برای','روی','می','است','هست','کن','بده','بگو','لطف','لطفا','the','and','for','with','what','how','is','a','to']);
+        return new Set(
+          normalizeFaText(str || '')
+            .replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter(w => w.length >= 2 && !stop.has(w))
+        );
+      }
+
+      function findCrossThreadLocalCacheHit({ userId, currentThread, displayText, wsSig, tier }) {
+        const cfg = getShieldConfig();
+        const repeatKey = `${normalizeFaText(displayText)}@@${wsSig}@@${tier}`;
+        if (currentThread && Array.isArray(currentThread.messages) && currentThread.messages.length >= 3) {
+          for (let k = currentThread.messages.length - 3; k >= 0; k--) {
+            const um = currentThread.messages[k];
+            const am = currentThread.messages[k + 1];
+            if (um && um.role === 'user' && am && am.role === 'assistant' && am.meta && am.meta.repeatKey === repeatKey && am.text && am.text.length > 15) {
+              return { text: am.text, repeatKey, matchType: 'exact', savedModel: am.meta.model, savedCostUsd: am.meta.costUsd || 0 };
+            }
+          }
+        }
+        if (!cfg.crossThreadLocalCache || wsSig || String(displayText || '').trim().length < 18) {
+          return { text: null, repeatKey, matchType: null, savedModel: null, savedCostUsd: 0 };
+        }
+        const qNorm = normalizeFaText(displayText);
+        if (/^(ادامه|بیشتر|دوباره|اصلاح|اینو|همین|بعدی|چرا|چطورش|مثال بزن|continue|more|fix this)/i.test(qNorm)) {
+          return { text: null, repeatKey, matchType: null, savedModel: null, savedCostUsd: 0 };
+        }
+        const qSet = tokenizeForJaccard(displayText);
+        if (qSet.size < 3) return { text: null, repeatKey, matchType: null, savedModel: null, savedCostUsd: 0 };
+
+        const userThreads = (state.threadsByUser && state.threadsByUser[userId]) || [];
+        for (const th of userThreads.slice(0, 12)) {
+          if (!th || !Array.isArray(th.messages)) continue;
+          const thHasFiles = Array.isArray(th.workspaceFiles) && th.workspaceFiles.length > 0;
+          if (thHasFiles) continue;
+          for (let i = th.messages.length - 2; i >= 0; i--) {
+            const um = th.messages[i];
+            const am = th.messages[i + 1];
+            if (!um || um.role !== 'user' || !am || am.role !== 'assistant' || !am.meta || !am.text || am.text.length < 30) continue;
+            if (normalizeFaText(um.text) === qNorm) {
+              return { text: am.text, repeatKey, matchType: 'cross_exact', savedModel: am.meta.model, savedCostUsd: am.meta.costUsd || 0 };
+            }
+            const cSet = tokenizeForJaccard(um.text);
+            if (cSet.size < 3) continue;
+            let inter = 0;
+            for (const w of qSet) if (cSet.has(w)) inter++;
+            const union = qSet.size + cSet.size - inter;
+            const sim = union > 0 ? inter / union : 0;
+            if (sim >= 0.92) {
+              return { text: am.text, repeatKey, matchType: 'cross_fuzzy', savedModel: am.meta.model, savedCostUsd: am.meta.costUsd || 0 };
+            }
+          }
+        }
+        return { text: null, repeatKey, matchType: null, savedModel: null, savedCostUsd: 0 };
+      }
+
+      function getAdaptiveMaxTokens({ requestedMax, tier, mayThink, isHeavy, verbosityMode, modelId }) {
+        const isCheap = /^(claude-haiku-5-5|qwen4-35b-a3b|deepseek-v4\.1-flash|gpt-6-luna)/i.test(String(modelId || ''));
+        const req = (Number.isFinite(requestedMax) && requestedMax > 0) ? requestedMax : 4096;
+        if (mayThink) return Math.max(req, 8192);
+        if (isHeavy) return Math.max(req, 6144);
+        if (verbosityMode === 'concise') {
+          if (tier === 1) return Math.min(req, 1024);
+          if (tier === 2) return Math.min(req, 2048);
+          return Math.min(req, 3072);
+        }
+        if (verbosityMode === 'balanced') {
+          if (tier === 1) return Math.min(req, 1536);
+          if (tier === 2) return Math.min(req, 3072);
+          return Math.max(req, 4096);
+        }
+        return isCheap ? Math.max(req, 6144) : Math.max(req, 4096);
+      }
+
+      function buildVerbosityTailInstruction(verbosityMode, survivalActive) {
+        if (survivalActive || verbosityMode === 'concise') {
+          return 'OUTPUT STYLE (Concise): Lead directly with the answer. Zero preamble, zero filler, zero closing recaps. Answer simple questions in 1-3 crisp sentences while keeping code, formulas, and error details complete.';
+        }
+        if (verbosityMode === 'detailed') {
+          return 'OUTPUT STYLE (Detailed): Provide a thorough, well-structured explanation with examples and edge cases where helpful.';
+        }
+        return '';
+      }
+
+      async function manualCompactActiveThread() {
+        const user = getActiveUser();
+        if (!user) return;
+        const thread = getActiveThread(user.id);
+        if (!thread || !Array.isArray(thread.messages) || thread.messages.length < 4) {
+          showToast('برای فشرده‌سازی حداقل ۴ پیام در گفتگو لازم است.', 'info');
+          return;
+        }
+        const isLive = state.apiConfig.mode === 'live' && Boolean((state.apiConfig.apiKey || '').trim()) && state.apiConfig.baseUrl.startsWith('https://');
+        if (!isLive) {
+          showToast('فشرده‌سازی هوشمند در حالت اتصال واقعی API فعال است.', 'warn');
+          return;
+        }
+        showToast('در حال فشرده‌سازی هوشمند تاریخچه گفتگو (/compact)...', 'info');
+        const res = await maybeCompactThreadHistory(thread, user, true, { force: true, reason: 'manual' });
+        if (res && res.compacted) {
+          saveState();
+          renderChat();
+          showToast(`حافظه گفتگو فشرده شد — حدود ${res.savedTokens.toLocaleString('fa-IR')} توکن ورودی آزاد شد!`, 'success');
+        } else {
+          showToast('پیام‌های قدیمی‌تر قبلاً فشرده شده‌اند یا نیاز به فشرده‌سازی نبود.', 'info');
+        }
+      }
+
+            async function maybeCompactThreadHistory(thread, user, isLive, opts = {}) {
+        if (!isLive || !thread || !Array.isArray(thread.messages)) return { compacted: false, savedTokens: 0, idleTriggered: false };
         const cfg = state.earlyAccessConfig || {};
+        const shield = getShieldConfig();
         const threshold = cfg.autoCompactThreshold || 10;
         const keepRecent = cfg.keepRecentMessages || 4;
         const validMsgs = thread.messages.filter(m => m.role === 'user' || (m.role === 'assistant' && m.meta !== null));
         const alreadyCompacted = Number(thread.compactedCount || 0);
         const uncompactedOlder = validMsgs.length - keepRecent - alreadyCompacted;
-        if (validMsgs.length < threshold || uncompactedOlder < 6) return;
+        if (uncompactedOlder < (opts.force ? 2 : 4)) return { compacted: false, savedTokens: 0, idleTriggered: false };
 
         const sliceToCompress = validMsgs.slice(alreadyCompacted, validMsgs.length - keepRecent);
-        const transcript = sliceToCompress.map(m => `${m.role === 'user' ? 'کاربر' : 'دستیار'}: ${String(m.text || '').slice(0, 700)}`).join('\n');
+        const sliceTokens = sliceToCompress.reduce((s, m) => s + estimateTokens(m.text), 0);
+        const idleMs = thread.lastRequestAt ? (Date.now() - Number(thread.lastRequestAt)) : 0;
+        const isIdleCold = Boolean(
+          shield.idleCompaction &&
+          idleMs >= (shield.idleCompactionMinutes || 5) * 60 * 1000 &&
+          sliceTokens >= (shield.idleCompactionTokenThreshold || 4500)
+        );
+        const hitCountTrigger = validMsgs.length >= threshold && uncompactedOlder >= 6;
+        const hitTokenTrigger = sliceTokens >= (shield.tokenCompactionThreshold || 6000);
+
+        if (!opts.force && !hitCountTrigger && !hitTokenTrigger && !isIdleCold) {
+          return { compacted: false, savedTokens: 0, idleTriggered: false };
+        }
+
+        const transcript = sliceToCompress.map(m => `${m.role === 'user' ? 'کاربر' : 'دستیار'}: ${String(m.text || '').slice(0, 750)}`).join('\n');
         const compModel = cfg.compactionModel || 'qwen4-35b-a3b';
         try {
           const payload = {
             model: compModel,
-            max_tokens: 600,
+            max_tokens: 650,
             messages: [
-              { role: 'system', content: 'خلاصه‌ساز حافظه گفتگو هستی. خلاصه قبلی و پیام‌های جدیدتر را در حداکثر ۲۰۰ کلمه فارسی دقیق و فشرده ادغام کن تا تمام تصمیم‌ها، فرمول‌ها، نام فایل‌ها و نتایج حفظ شود.' },
+              { role: 'system', content: 'خلاصه‌ساز حافظه گفتگو هستی. خلاصه قبلی و پیام‌های جدیدتر را در حداکثر ۲۰۰ کلمه فارسی دقیق و فشرده ادغام کن تا تمام تصمیم‌ها، فرمول‌ها، کدها، نام فایل‌ها و نتایج حفظ شود.' },
               { role: 'user', content: `${thread.runningSummary ? 'خلاصه قبلی:\n' + thread.runningSummary + '\n\n' : ''}پیام‌های جدیدتر برای فشرده‌سازی:\n${transcript}` }
             ]
           };
+          const eff = resolveModelReasoningEffort(compModel, 'none');
+          if (eff.send) payload.reasoning_effort = eff.value;
           const { res, data } = await callChatCompletionsSafe(payload, 25000);
-          if (!res.ok) return;
+          if (!res.ok) return { compacted: false, savedTokens: 0, idleTriggered: false };
           const summary = extractAssistantReply(data?.choices?.[0]);
           if (summary && summary.length > 20) {
             thread.runningSummary = summary;
@@ -2773,29 +3301,32 @@
             const inTok = data?.usage?.prompt_tokens || estimateTokens(transcript);
             const outTok = data?.usage?.completion_tokens || estimateTokens(summary);
             const costUsd = calcCostUsd(compModel, inTok, outTok);
+            const savedTokens = Math.max(0, sliceTokens - outTok);
             user.spentUsd = Number((user.spentUsd + costUsd).toFixed(6));
+            const stats = ensureSavingsStats();
+            stats.compactionSavedTokens += savedTokens;
+            if (isIdleCold) stats.idleCompactions += 1;
             state.logs.push({
               id: 'l_cmp_' + Date.now(), time: nowTimeFa(), userId: user.id, userName: user.name, team: user.team,
               tier: 1, model: compModel, inTokens: inTok, outTokens: outTok, costUsd, mode: 'live', status: 'ok'
             });
+            return { compacted: true, savedTokens, idleTriggered: isIdleCold };
           }
         } catch (e) {}
+        return { compacted: false, savedTokens: 0, idleTriggered: false };
       }
 
-      function sanitizeHistoryForApi(messages, thread = null, currentQuery = '') {
-        // V9 Prefix-Stable Prompt Caching + Token-Budgeted RAG:
-        // 1) Frozen static prefix (runningSummary + file index) first so AvalAI automatic prefix caching hits 90%+
-        // 2) Exact prior turns next
-        // 3) Dynamic per-turn BM25 retrieved chunks appended ONLY to the final user turn (never mutating the cached prefix!)
+      function sanitizeHistoryForApi(messages, thread = null, currentQuery = '', telemetryOut = null) {
+        const shield = getShieldConfig();
         const validAll = messages.filter(m => m.role === 'user' || (m.role === 'assistant' && m.meta !== null));
-        // V10 Epoch-Aligned Prefix Windowing: slice from compactedCount forward instead of sliding by 1 each turn
-        // so the prefix stays 100% byte-identical across turns within an epoch (enables 80-95% AvalAI prompt caching!).
         const startIdx = (thread && Number.isFinite(thread.compactedCount) && thread.compactedCount > 0)
           ? Math.max(0, Math.min(thread.compactedCount, validAll.length - 4))
           : Math.max(0, validAll.length - 10);
         const windowed = validAll.slice(startIdx);
         const lastIdx = windowed.length - 1;
         const out = [];
+        let ragSavedTokens = 0;
+        let prunedHistoryTokens = 0;
 
         if (thread && thread.runningSummary) {
           out.push({
@@ -2804,17 +3335,19 @@
           });
         }
 
-        let dynamicChunksSuffix = '';
+        let dynamicTailReminder = '';
         if (thread && Array.isArray(thread.workspaceFiles) && thread.workspaceFiles.length) {
           const ret = retrieveWorkspaceChunks(thread, currentQuery, 4);
+          ragSavedTokens = ret.estimatedSavedTokens || 0;
+          const tailParts = [];
           if (ret.fileIndexText) {
-            out.push({
-              role: 'system',
-              content: `[فایل‌های پوشه این چت]\n${ret.fileIndexText}`
-            });
+            if (shield.prefixCacheLayering) {
+              tailParts.push(`[فایل‌های فعال پوشه این چت]:\n${ret.fileIndexText}`);
+            } else {
+              out.push({ role: 'system', content: `[فایل‌های پوشه این چت]\n${ret.fileIndexText}` });
+            }
           }
           if (ret.chunks.length) {
-            // Strict ~2800-token (~8500 chars) budget for retrieved chunks so input never bloats
             let charBudget = 8500;
             const kept = [];
             for (const c of ret.chunks) {
@@ -2823,7 +3356,10 @@
               kept.push(block);
               charBudget -= block.length;
             }
-            dynamicChunksSuffix = `\n\n[بخش‌های مرتبط بازیابی‌شده از پوشه چت]:\n${kept.join('\n\n')}`;
+            tailParts.push(`[بخش‌های مرتبط بازیابی‌شده از پوشه چت]:\n${kept.join('\n\n')}`);
+          }
+          if (tailParts.length) {
+            dynamicTailReminder = `\n\n<system-reminder>\n${tailParts.join('\n\n')}\n</system-reminder>`;
           }
         }
 
@@ -2832,18 +3368,19 @@
           if (idx === lastIdx) {
             if (Array.isArray(raw)) {
               const cloned = raw.map(p => ({ ...p }));
-              if (dynamicChunksSuffix) cloned.push({ type: 'text', text: dynamicChunksSuffix });
+              if (dynamicTailReminder) cloned.push({ type: 'text', text: dynamicTailReminder });
               out.push({ role: m.role, content: cloned });
             } else {
-              out.push({ role: m.role, content: String(raw || '') + dynamicChunksSuffix });
+              out.push({ role: m.role, content: String(raw || '') + dynamicTailReminder });
             }
             return;
           }
           if (!Array.isArray(raw)) {
             let txt = String(raw || '');
-            // Cross-model history pruning: keep recent 2 turns verbatim; trim giant (>2200 char) older assistant essays to head+tail
-            if (m.role === 'assistant' && idx < lastIdx - 2 && txt.length > 2200) {
-              txt = txt.slice(0, 1200) + '\n\n[... بخش میانی برای صرفه‌جویی توکن فشرده شد ...]\n\n' + txt.slice(-600);
+            if (idx < lastIdx - 2 && txt.length > 1400) {
+              const pr = pruneBlockAwareHistory(txt, m.role);
+              txt = pr.text;
+              prunedHistoryTokens += pr.savedTokens;
             }
             out.push({ role: m.role, content: txt });
             return;
@@ -2858,6 +3395,11 @@
             content: (textOnly || m.text || '') + '\n[فایل پیوست این پیام قبلاً خوانده و در پوشه چت ذخیره شده است]'
           });
         });
+
+        if (telemetryOut && typeof telemetryOut === 'object') {
+          telemetryOut.ragSavedTokens = ragSavedTokens;
+          telemetryOut.prunedHistoryTokens = prunedHistoryTokens;
+        }
         return out;
       }
 
@@ -3513,6 +4055,35 @@
         document.getElementById('kpiRealSpentUsd').textContent = formatUsd(totalSpentUsd, 4);
         document.getElementById('kpiRealReqs').textContent = `${state.logs.length.toLocaleString('fa-IR')} درخواست`;
         document.getElementById('kpiRealUsersCount').textContent = `${state.users.length.toLocaleString('fa-IR')} عضو`;
+
+        const stats = ensureSavingsStats();
+        const shield = getShieldConfig();
+        const totalSavedUsd = Number(stats.totalSavedUsd || 0);
+        const effPct = (totalSpentUsd + totalSavedUsd) > 0 ? Math.round((totalSavedUsd / (totalSpentUsd + totalSavedUsd)) * 100) : 0;
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
+
+        setTxt('kpiShieldTotalSavedIrt', formatToman(totalSavedUsd));
+        setTxt('shieldEffectivePctBadge', effPct > 0 ? `${effPct}% کاهش هزینه کل` : 'سپر ۷ لایه فعال');
+        setTxt('shieldStatRouter', formatToman(stats.routerSavedUsd || 0));
+        setTxt('shieldStatSticky', `${(stats.stickyCacheHits || 0).toLocaleString('fa-IR')} چسبندگی کش`);
+        setTxt('shieldStatCache', formatToman(stats.cacheSavedUsd || 0));
+        setTxt('shieldStatCacheTok', `${(stats.cacheReadTokens || 0).toLocaleString('en-US')} tok`);
+        setTxt('shieldStatRag', `${(stats.ragSavedTokens || 0).toLocaleString('en-US')} tok`);
+        setTxt('shieldStatCompact', `${((stats.compactionSavedTokens || 0) + (stats.noiseSavedTokens || 0)).toLocaleString('en-US')} tok`);
+        setTxt('shieldStatIdleCmp', `${(stats.idleCompactions || 0).toLocaleString('fa-IR')} Idle Compaction`);
+        setTxt('shieldStatLocal', `${(stats.localCacheHits || 0).toLocaleString('fa-IR')} پاسخ`);
+        setTxt('shieldStatSurvival', `${(stats.survivalDowngrades || 0).toLocaleString('fa-IR')} بقای بودجه`);
+
+        setChk('shieldTogglePrefix', shield.prefixCacheLayering);
+        setChk('shieldToggleSticky', shield.stickyCacheRouting);
+        setChk('shieldToggleIdleCompact', shield.idleCompaction);
+        setChk('shieldToggleNoise', shield.noiseStripper);
+        setChk('shieldToggleSurvival', shield.budgetSurvival);
+        setChk('shieldToggleLocalCache', shield.crossThreadLocalCache);
+        setChk('shieldToggleBlockPrune', shield.blockAwarePruning);
+        const avSel = document.getElementById('adminVerbositySelect');
+        if (avSel) avSel.value = shield.verbosityMode || 'balanced';
       }
 
       function updateModeButtons() {
@@ -3806,6 +4377,20 @@
           `;
         }).join('');
 
+        const compactBtn = document.getElementById('manualCompactBtn');
+        if (compactBtn) {
+          compactBtn.classList.toggle('hidden', !thread || !Array.isArray(thread.messages) || thread.messages.length < 4);
+        }
+        const survBadge = document.getElementById('budgetSurvivalBadge');
+        if (survBadge) {
+          const sv = getBudgetSurvivalStatus(user);
+          survBadge.classList.toggle('hidden', !sv.active);
+        }
+        const verbSel = document.getElementById('verbositySelect');
+        if (verbSel && state.shieldConfig && state.shieldConfig.verbosityMode) verbSel.value = state.shieldConfig.verbosityMode;
+        const noiseChk = document.getElementById('composerNoiseStripToggle');
+        if (noiseChk) noiseChk.checked = getShieldConfig().noiseStripper;
+
         const emptyEl = document.getElementById('claudeEmptyState');
         const feedEl = document.getElementById('messagesContainer');
         if (thread.messages.length === 0 && !isSending) {
@@ -3872,11 +4457,19 @@
             </span>
           ` : '';
 
+          const shieldTagsHtml = (msg.meta && Array.isArray(msg.meta.shieldTags) && msg.meta.shieldTags.length)
+            ? msg.meta.shieldTags.slice(0, 3).map(tag => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-[10px] text-emerald-200/90">${escapeHtml(tag)}</span>`).join('')
+            : '';
+          const savedBadgeHtml = (msg.meta && msg.meta.savedPct >= 15)
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-semibold text-emerald-300" title="صرفه‌جویی واقعی نسبت به ارسال خام روی مدل سطح ۵">🛡️ ${msg.meta.savedPct}% صرفه‌جویی${msg.meta.savedUsd > 0 ? ' (' + formatToman(msg.meta.savedUsd) + ')' : ''}</span>`
+            : '';
           const metaExtras = msg.meta ? `
             <span class="font-mono-num text-[#8a887f]">${msg.meta.inTokens}↑/${msg.meta.outTokens}↓</span>
-            ${msg.meta.cachedTokens ? `<span class="font-mono-num text-cyan-300/90" title="توکن‌های خوانده‌شده از کش با تخفیف ۹۰٪">کش ${Math.round((msg.meta.cachedTokens / Math.max(1, msg.meta.inTokens)) * 100)}%</span>` : ''}
+            ${msg.meta.cachedTokens ? `<span class="font-mono-num text-cyan-300/90" title="توکن‌های خوانده‌شده از کش با تخفیف ۹۰ تا ۹۵٪">کش ${Math.round((msg.meta.cachedTokens / Math.max(1, msg.meta.inTokens)) * 100)}%</span>` : ''}
             ${msg.meta.reasoningTokens ? `<span class="font-mono-num text-amber-300/85" title="توکن‌های صرف‌شده در مرحله تفکر">تفکر ${msg.meta.reasoningTokens}</span>` : ''}
             <span class="text-emerald-300/85">${formatToman(msg.meta.costUsd)}</span>
+            ${savedBadgeHtml}
+            ${shieldTagsHtml}
             ${msg.meta.latencyMs ? `<span class="font-mono-num text-[#7b7971]">${(msg.meta.latencyMs / 1000).toFixed(1)}s</span>` : ''}
           ` : '';
 
@@ -4358,52 +4951,105 @@
             route = { tier: tNum, model: (state.tiers || DEFAULT_TIERS)[tNum], effort: clampEffort(efforts[tNum] || 'low', user.maxThinking || 'high'), reason: 'پیش‌فرض' };
           }
 
+          const shield = getShieldConfig();
+          const stats = ensureSavingsStats();
+          const shieldTags = [];
+          const survival = getBudgetSurvivalStatus(user);
+          if (survival.active && !forceUpgrade && selVal === 'auto' && route.tier && route.tier > 2) {
+            const ecoTier = clampTierForUser(2, user);
+            route = {
+              tier: ecoTier,
+              model: userTierCfg.tiers[ecoTier] || DEFAULT_TIERS[ecoTier],
+              effort: 'none',
+              reason: 'حالت بقای بودجه (۸۰٪+ مصرف — هدایت اقتصادی)'
+            };
+            stats.survivalDowngrades += 1;
+            shieldTags.push('بقای بودجه');
+          }
+
+          if (selVal === 'auto') {
+            const stickyRes = evaluateCacheStickyRouting({ route, thread, user, forceUpgrade, hasMediaFile });
+            if (stickyRes.stickyApplied) {
+              route = stickyRes.route;
+              stats.stickyCacheHits += 1;
+              shieldTags.push('چسبندگی کش');
+            }
+          }
+
+          let noiseSavedTokens = 0;
+          if (!reuseUserMsg && typeof apiContent === 'string') {
+            const comp = compressPromptNoise(apiContent);
+            if (comp.savedTokens > 0) {
+              noiseSavedTokens = comp.savedTokens;
+              apiContent = comp.text;
+              const lastUMsg = thread.messages[thread.messages.length - 1];
+              if (lastUMsg && lastUMsg.role === 'user') lastUMsg.apiContent = apiContent;
+              stats.noiseSavedTokens += noiseSavedTokens;
+              shieldTags.push(`پاک‌سازی نویز -${noiseSavedTokens}t`);
+            }
+          }
+
           const modelId = route.model;
           let replyText = '';
           let inTokens = 0;
           let outTokens = 0;
           let reasoningTokens = 0;
           let cachedTokens = 0;
+          let ragSavedTokens = 0;
+          let prunedHistoryTokens = 0;
           const actualMode = isLive ? 'live' : 'demo';
 
-          // V10 Zero-Token Local Exact-Repeat Cache (when not forcing upgrade/regen and same normalized query + workspace signature)
-          const wsSig = (thread.workspaceFiles || []).map(f => `${f.name}:${f.size || 0}`).join('|');
-          const repeatKey = `${normalizeFaText(displayText)}@@${wsSig}@@${route.tier}`;
-          const prevExactHit = (!forceUpgrade && !reuseUserMsg && thread.messages.length >= 3)
-            ? (() => {
-                for (let k = thread.messages.length - 3; k >= 0; k--) {
-                  const um = thread.messages[k];
-                  const am = thread.messages[k + 1];
-                  if (um && um.role === 'user' && am && am.role === 'assistant' && am.meta && am.meta.repeatKey === repeatKey && am.text && am.text.length > 15) {
-                    return am.text;
-                  }
-                }
-                return null;
-              })()
-            : null;
+          const wsSig = (thread.workspaceFiles || []).filter(f => f && f.enabled !== false).map(f => `${f.name}:${f.size || 0}`).join('|');
+          const localHit = (!forceUpgrade && !reuseUserMsg)
+            ? findCrossThreadLocalCacheHit({ userId: user.id, currentThread: thread, displayText, wsSig, tier: route.tier })
+            : { text: null, repeatKey: `${normalizeFaText(displayText)}@@${wsSig}@@${route.tier}`, matchType: null, savedModel: null, savedCostUsd: 0 };
+          const repeatKey = localHit.repeatKey;
 
-          if (prevExactHit) {
-            replyText = prevExactHit;
+          if (localHit.text) {
+            replyText = localHit.text;
             inTokens = 0; outTokens = 0; reasoningTokens = 0; cachedTokens = 0;
-            route.reason = 'کش محلی (۰ تومان — پاسخ تکراری)';
+            route.reason = localHit.matchType === 'exact' ? 'کش محلی (۰ تومان — پاسخ تکراری)' : 'کش محلی میان‌چتی (۰ تومان)';
+            stats.localCacheHits += 1;
+            const estSaved = localHit.savedCostUsd > 0 ? localHit.savedCostUsd : calcCostUsd(modelId, estimateTokens(displayText) + 200, estimateTokens(replyText));
+            stats.localCacheSavedUsd = Number((stats.localCacheSavedUsd + estSaved).toFixed(6));
+            stats.totalSavedUsd = Number((stats.totalSavedUsd + estSaved).toFixed(6));
+            shieldTags.push('کش محلی ۰ تومان');
           } else if (isLive) {
-            // V10 Autopilot: Epoch Compaction + Prefix-Stable Prompt Caching + Token-Budgeted RAG
-            await maybeCompactThreadHistory(thread, user, isLive);
-            const history = sanitizeHistoryForApi(thread.messages, thread, displayText);
+            const cmpRes = await maybeCompactThreadHistory(thread, user, isLive);
+            if (cmpRes && cmpRes.compacted) {
+              shieldTags.push(cmpRes.idleTriggered ? `Idle Compact -${cmpRes.savedTokens}t` : `فشرده‌سازی -${cmpRes.savedTokens}t`);
+            }
+            const histTelemetry = {};
+            const history = sanitizeHistoryForApi(thread.messages, thread, displayText, histTelemetry);
+            ragSavedTokens = histTelemetry.ragSavedTokens || 0;
+            prunedHistoryTokens = histTelemetry.prunedHistoryTokens || 0;
+            if (ragSavedTokens > 0) {
+              stats.ragSavedTokens += ragSavedTokens;
+              shieldTags.push(`RAG -${ragSavedTokens}t`);
+            }
+            if (prunedHistoryTokens > 0) {
+              stats.compactionSavedTokens += prunedHistoryTokens;
+            }
 
             const maxTokEl = document.getElementById('maxTokensSelect');
             const maxTokVal = maxTokEl ? Number(maxTokEl.value) : 4096;
-            // V9 Lean Byte-Identical Static System Prompt (~145 tokens vs ~480 tokens -> saves ~335 tokens/turn & maximizes prompt cache hits!)
+            const verbEl = document.getElementById('verbositySelect');
+            const verbosityMode = (verbEl && verbEl.value) ? verbEl.value : (shield.verbosityMode || 'balanced');
             const baseSystemPrompt = 'You are an expert, concise AI assistant. Reply in the user language (natural modern Persian when user writes Persian). Lead directly with the answer (zero filler openers). Use clean ##/### headings, numbered steps, Markdown tables when comparing, and $$...$$ / $...$ for all math equations. FILE EXPORT: NEVER say you cannot create a PDF or Word file and NEVER dump raw \\documentclass/Overleaf code unless explicitly asked for .tex source; this app has built-in «خروجی PDF» and «دانلود Word» buttons under every reply, ONLY when the user explicitly asks for a PDF or Word file, output the complete clean Markdown + LaTeX answer and end with: «برای دریافت فایل، روی دکمه **خروجی PDF** یا **دانلود Word** زیر همین پیام کلیک کنید.»';
             const needsVisualSyntax = /نمودار|شکل|دیاگرام|رسم|کوییز|تست|آزمون|فلوچارت|chart|plot|graph|diagram|svg|mermaid|quiz/i.test(displayText);
-            const finalMessages = [{ role: 'system', content: baseSystemPrompt }, ...history];
+            const isHeavyExport = /تبدیل به وورد|فایل وورد|فایل pdf|خروجی pdf|خروجی وورد|گزارش کامل|مقاله کامل|کد کامل|همه سوال|تمام سوال/i.test(normalizeFaText(displayText));
+            let finalMessages = [{ role: 'system', content: baseSystemPrompt }, ...history];
+            const tailDirectives = [];
             if (needsVisualSyntax) {
-              // Append visual/quiz formatting instructions AFTER history so static prefix cache stays 100% intact!
-              finalMessages.push({
-                role: 'system',
-                content: 'Visual blocks supported: ```plot (Plotly JSON), ```chart (Chart.js JSON), ```mermaid, ```svg (viewBox="0 0 680 320"), and ```quiz ({ "question": "...", "options": ["..."], "answerIndex": 0, "explanation": "..." }). Use only if directly helpful.'
-              });
+              tailDirectives.push('Visual blocks supported: ```plot (Plotly JSON), ```chart (Chart.js JSON), ```mermaid, ```svg (viewBox="0 0 680 320"), and ```quiz ({ "question": "...", "options": ["..."], "answerIndex": 0, "explanation": "..." }). Use only if directly helpful.');
             }
+            const verbTail = buildVerbosityTailInstruction(verbosityMode, survival.active);
+            if (verbTail) tailDirectives.push(verbTail);
+            if (tailDirectives.length) {
+              finalMessages.push({ role: 'system', content: tailDirectives.join('\n') });
+            }
+            finalMessages = applyClaudeCacheBreakpoints(modelId, finalMessages);
+
             const payload = {
               model: modelId,
               messages: finalMessages
@@ -4415,17 +5061,18 @@
               route.effort = effSpec.value;
             }
 
-            // Reserve generous headroom whenever thinking is ON or model has mandatory thinking so reasoning NEVER starves visible content
             const mayThink = effSpec.value !== 'none' || /^(gemini-4|claude-opus-5)/i.test(modelId);
-            const isCheapModel = /^(claude-haiku-5-5|qwen4-35b-a3b|deepseek-v4\.1-flash)/i.test(modelId);
-            if (Number.isFinite(maxTokVal) && maxTokVal > 0) {
-              payload.max_tokens = (mayThink || isCheapModel) ? Math.max(maxTokVal, 8192) : Math.max(maxTokVal, 4096);
-            } else {
-              payload.max_tokens = (mayThink || isCheapModel) ? 8192 : 4096;
-            }
+            payload.max_tokens = getAdaptiveMaxTokens({
+              requestedMax: maxTokVal,
+              tier: route.tier || 2,
+              mayThink,
+              isHeavy: isHeavyExport,
+              verbosityMode: survival.active ? 'concise' : verbosityMode,
+              modelId
+            });
 
-            updateLiveTaskStep(0, 'done', `سطح ${route.tier || '-'} · ${modelId}`, modelId);
-            updateLiveTaskStep(1, 'done', `پنجره حافظه (${history.length} پیام)`);
+            updateLiveTaskStep(0, 'done', `سطح ${route.tier || '-'} · ${modelId}${shieldTags.length ? ' (' + shieldTags[0] + ')' : ''}`, modelId);
+            updateLiveTaskStep(1, 'done', `کش لایه‌ای · ${history.length} پیام${ragSavedTokens ? ` · صرفه‌جویی RAG ${ragSavedTokens}t` : ''}`);
             updateLiveTaskStep(2, 'active', 'در حال دریافت زنده...');
 
             activeAbortController = new AbortController();
@@ -4498,10 +5145,45 @@
           const costUsd = calcCostUsd(usedModelId, inTokens, outTokens, cachedTokens);
           user.spentUsd = Number((user.spentUsd + costUsd).toFixed(6));
 
+          if (isLive && !localHit.text) {
+            thread.lastModelId = usedModelId;
+            thread.lastTier = route.tier || 2;
+            thread.lastRequestAt = Date.now();
+          }
+
+          let turnSavedUsd = 0;
+          let turnSavedPct = 0;
+          if (!localHit.text && (inTokens > 0 || outTokens > 0)) {
+            const flagshipModel = (state.tiers && state.tiers[5]) || DEFAULT_TIERS[5] || 'gpt-6.2-sol';
+            const unoptimizedInTokens = inTokens + ragSavedTokens + prunedHistoryTokens + noiseSavedTokens;
+            const baselineCostUsd = calcCostUsd(flagshipModel, unoptimizedInTokens, outTokens, 0);
+            const noCacheSameModelUsd = calcCostUsd(usedModelId, inTokens, outTokens, 0);
+            const cacheSaveUsd = Math.max(0, noCacheSameModelUsd - costUsd);
+            const routerAndContextSaveUsd = Math.max(0, baselineCostUsd - noCacheSameModelUsd);
+            turnSavedUsd = Math.max(0, baselineCostUsd - costUsd);
+            turnSavedPct = baselineCostUsd > 0 ? Math.min(99, Math.round((turnSavedUsd / baselineCostUsd) * 100)) : 0;
+
+            stats.cacheReadTokens += cachedTokens;
+            stats.cacheSavedUsd = Number((stats.cacheSavedUsd + cacheSaveUsd).toFixed(6));
+            stats.routerSavedUsd = Number((stats.routerSavedUsd + routerAndContextSaveUsd).toFixed(6));
+            stats.totalSavedUsd = Number((stats.totalSavedUsd + turnSavedUsd).toFixed(6));
+            if (state.earlyAccessConfig) {
+              state.earlyAccessConfig.totalSavedUsd = stats.totalSavedUsd;
+              state.earlyAccessConfig.totalSavedTokens = stats.cacheReadTokens + stats.ragSavedTokens + stats.compactionSavedTokens + stats.noiseSavedTokens;
+            }
+          } else if (localHit.text) {
+            turnSavedPct = 100;
+            turnSavedUsd = localHit.savedCostUsd || 0;
+          }
+
           thread.messages.push({
             role: 'assistant',
             text: replyText,
-            meta: { model: usedModelId, tier: route.tier, effort: route.effort || 'none', reason: route.reason, inTokens, outTokens, reasoningTokens, cachedTokens, costUsd, latencyMs, mode: actualMode, repeatKey }
+            meta: {
+              model: usedModelId, tier: route.tier, effort: route.effort || 'none', reason: route.reason,
+              inTokens, outTokens, reasoningTokens, cachedTokens, costUsd, latencyMs, mode: actualMode, repeatKey,
+              savedUsd: turnSavedUsd, savedPct: turnSavedPct, shieldTags
+            }
           });
           state.logs.push({
             id: 'l_' + Date.now(),
@@ -4510,10 +5192,12 @@
             userName: user.name,
             team: user.team,
             tier: route.tier,
-            model: modelId,
+            model: usedModelId,
             inTokens,
             outTokens,
+            cachedTokens,
             costUsd,
+            savedUsd: turnSavedUsd,
             mode: actualMode,
             status: 'ok'
           });
@@ -5513,6 +6197,60 @@
           ci.focus();
           if (act !== 'code-debug' && fi) fi.click();
         });
+      })();
+
+      // ==================== V14 SHIELD EVENT LISTENERS ====================
+      (function wireV14ShieldControls() {
+        const bindShieldToggle = (elId, key, label) => {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          el.addEventListener('change', () => {
+            if (!state.shieldConfig) state.shieldConfig = getShieldConfig();
+            state.shieldConfig[key] = Boolean(el.checked);
+            saveState();
+            renderAdminOverviewStats();
+            showToast(`${label} ${el.checked ? 'فعال' : 'غیرفعال'} شد.`, 'info');
+          });
+        };
+        bindShieldToggle('shieldTogglePrefix', 'prefixCacheLayering', 'کشینگ لایه‌ای + کلود');
+        bindShieldToggle('shieldToggleSticky', 'stickyCacheRouting', 'چسبندگی کش (Sticky Router)');
+        bindShieldToggle('shieldToggleIdleCompact', 'idleCompaction', 'فشرده‌سازی خودکار (Idle Compaction)');
+        bindShieldToggle('shieldToggleNoise', 'noiseStripper', 'پاک‌سازی نویز لاگ و کد');
+        bindShieldToggle('shieldToggleSurvival', 'budgetSurvival', 'حالت بقای بودجه ۸۰٪');
+        bindShieldToggle('shieldToggleLocalCache', 'crossThreadLocalCache', 'کش محلی میان‌چتی');
+        bindShieldToggle('shieldToggleBlockPrune', 'blockAwarePruning', 'هرس بلوک کدهای قدیمی');
+
+        const adminVerb = document.getElementById('adminVerbositySelect');
+        if (adminVerb) {
+          adminVerb.addEventListener('change', () => {
+            if (!state.shieldConfig) state.shieldConfig = getShieldConfig();
+            state.shieldConfig.verbosityMode = adminVerb.value;
+            saveState();
+            showToast('سبک طول پاسخ پیش‌فرض ذخیره شد.', 'success');
+          });
+        }
+        const compVerb = document.getElementById('verbositySelect');
+        if (compVerb) {
+          compVerb.addEventListener('change', () => {
+            if (!state.shieldConfig) state.shieldConfig = getShieldConfig();
+            state.shieldConfig.verbosityMode = compVerb.value;
+            saveState();
+            showToast(`سبک پاسخ روی «${compVerb.options[compVerb.selectedIndex].text.split(' ')[0]}» تنظیم شد.`, 'info');
+          });
+        }
+        const compNoise = document.getElementById('composerNoiseStripToggle');
+        if (compNoise) {
+          compNoise.addEventListener('change', () => {
+            if (!state.shieldConfig) state.shieldConfig = getShieldConfig();
+            state.shieldConfig.noiseStripper = Boolean(compNoise.checked);
+            saveState();
+            showToast(`پاک‌سازی نویز پرامپت ${compNoise.checked ? 'فعال' : 'غیرفعال'} شد.`, 'info');
+          });
+        }
+        const manualCompactBtn = document.getElementById('manualCompactBtn');
+        if (manualCompactBtn) {
+          manualCompactBtn.addEventListener('click', () => manualCompactActiveThread());
+        }
       })();
 
       showView('landing');
