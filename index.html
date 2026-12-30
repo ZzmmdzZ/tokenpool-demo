@@ -1273,11 +1273,10 @@
                 <div>
                   <label for="maxTokensSelect" class="block text-[11px] text-[#9b9990] mb-1">سقف توکن خروجی (max_tokens)</label>
                   <select id="maxTokensSelect" class="w-full rounded-lg bg-[#141411] border border-white/15 px-2.5 py-1.5 text-xs text-white font-mono-num focus:outline-none focus:border-[#d97757]">
-                    <option value="1024">1024</option>
-                    <option value="2048">2048</option>
-                    <option value="4096" selected>4096</option>
-                    <option value="8192">8192</option>
-                    <option value="0">بدون سقف</option>
+                    <option value="4096">4096</option>
+                    <option value="8192" selected>8192 (پیشنهادی)</option>
+                    <option value="16384">16384 (پاسخ‌های خیلی بلند)</option>
+                    <option value="0">بدون سقف (حداکثر مجاز)</option>
                   </select>
                 </div>
                 <div>
@@ -1977,11 +1976,15 @@
       }
 
       function saveState() {
+        if (Array.isArray(state.logs) && state.logs.length > 300) {
+          state.logs = state.logs.slice(-300);
+        }
         try {
           localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(serializeStateForStorage()));
         } catch (e) {
           try {
             const raw = serializeStateForStorage();
+            if (Array.isArray(raw.logs) && raw.logs.length > 100) raw.logs = raw.logs.slice(-100);
             if (raw && raw.threadsByUser) {
               Object.keys(raw.threadsByUser).forEach(uid => {
                 raw.threadsByUser[uid] = (raw.threadsByUser[uid] || []).map(th => ({
@@ -1991,7 +1994,20 @@
               });
             }
             localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(raw));
-          } catch (e2) {}
+          } catch (e2) {
+            try {
+              const slim = serializeStateForStorage();
+              slim.logs = (slim.logs || []).slice(-50);
+              Object.keys(slim.threadsByUser || {}).forEach(uid => {
+                slim.threadsByUser[uid] = (slim.threadsByUser[uid] || []).map(th => ({
+                  ...th,
+                  workspaceFiles: (th.workspaceFiles || []).map(f => ({ ...f, chunks: (f.chunks || []).slice(0, 6) })),
+                  messages: (th.messages || []).slice(-20).map(m => ({ ...m, generatedImage: null }))
+                }));
+              });
+              localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(slim));
+            } catch (e3) {}
+          }
         }
       }
 
@@ -2300,12 +2316,13 @@
         const endpoint = `${normalizeBaseUrl(state.apiConfig.baseUrl)}/chat/completions`;
         const doStreamFetch = async (bodyObj) => {
           const ctrl = new AbortController();
-          const onExternalAbort = () => ctrl.abort();
+          const stateFlags = { timedOut: false, externalAborted: Boolean(signal && signal.aborted) };
+          const onExternalAbort = () => { stateFlags.externalAborted = true; ctrl.abort(); };
           if (signal) {
             if (signal.aborted) ctrl.abort();
             else signal.addEventListener('abort', onExternalAbort, { once: true });
           }
-          const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+          const timer = setTimeout(() => { stateFlags.timedOut = true; ctrl.abort(); }, timeoutMs);
           try {
             const reqHeaders = buildHeaders();
             if (!reqHeaders['Idempotency-Key']) {
@@ -2317,10 +2334,13 @@
               body: JSON.stringify(bodyObj),
               signal: ctrl.signal
             });
-            return { res, ctrl, timer, onExternalAbort };
+            return { res, ctrl, timer, onExternalAbort, stateFlags };
           } catch (err) {
             clearTimeout(timer);
             if (signal) signal.removeEventListener('abort', onExternalAbort);
+            if (stateFlags.timedOut && !stateFlags.externalAborted) {
+              throw new Error('زمان انتظار برای پاسخ سرور به پایان رسید (Timeout) — لطفاً دوباره تلاش کنید.');
+            }
             throw err;
           }
         };
@@ -2365,12 +2385,12 @@
           }
         }
 
-        const { res, timer, onExternalAbort } = conn;
+        const { res, timer, onExternalAbort, stateFlags } = conn;
         if (!res.ok) {
           clearTimeout(timer);
           if (signal) signal.removeEventListener('abort', onExternalAbort);
           const errData = await res.json().catch(() => ({}));
-          return { res, data: errData, text: '', usage: null, aborted: false };
+          return { res, data: errData, text: '', usage: null, aborted: false, finishReason: 'error' };
         }
 
         const ct = (res.headers.get('content-type') || '').toLowerCase();
@@ -2392,32 +2412,46 @@
         let aborted = false;
         let finishReason = null;
 
+        let streamErrMsg = null;
+        const processSseLine = (rawLine) => {
+          const line = rawLine.trim();
+          if (!line.startsWith('data:')) return;
+          const payloadStr = line.slice(5).trim();
+          if (!payloadStr || payloadStr === '[DONE]') return;
+          try {
+            const parsed = JSON.parse(payloadStr);
+            if (parsed.error) {
+              streamErrMsg = parsed.error.message || (typeof parsed.error === 'string' ? parsed.error : JSON.stringify(parsed.error));
+            }
+            if (parsed.usage) usage = parsed.usage;
+            if (parsed?.choices?.[0]?.finish_reason) finishReason = parsed.choices[0].finish_reason;
+            const delta = parsed?.choices?.[0]?.delta;
+            if (delta && typeof delta.content === 'string' && delta.content.length) {
+              fullText += delta.content;
+              if (onDelta) onDelta(fullText);
+            }
+          } catch (_) {}
+        };
         try {
           while (true) {
             const { value, done } = await reader.read();
-            if (done) break;
+            if (done) {
+              buffer += decoder.decode();
+              if (buffer.trim()) {
+                for (const rawLine of buffer.split(/\r?\n/)) processSseLine(rawLine);
+              }
+              break;
+            }
             buffer += decoder.decode(value, { stream: true });
             const lines = buffer.split(/\r?\n/);
             buffer = lines.pop() || '';
-            for (const rawLine of lines) {
-              const line = rawLine.trim();
-              if (!line.startsWith('data:')) continue;
-              const payloadStr = line.slice(5).trim();
-              if (!payloadStr || payloadStr === '[DONE]') continue;
-              try {
-                const parsed = JSON.parse(payloadStr);
-                if (parsed.usage) usage = parsed.usage;
-                if (parsed?.choices?.[0]?.finish_reason) finishReason = parsed.choices[0].finish_reason;
-                const delta = parsed?.choices?.[0]?.delta;
-                if (delta && typeof delta.content === 'string' && delta.content.length) {
-                  fullText += delta.content;
-                  if (onDelta) onDelta(fullText);
-                }
-              } catch (_) {}
-            }
+            for (const rawLine of lines) processSseLine(rawLine);
           }
         } catch (err) {
           if (err && err.name === 'AbortError') {
+            if (stateFlags && stateFlags.timedOut && !stateFlags.externalAborted) {
+              throw new Error('زمان دریافت استریم به پایان رسید (Timeout) — لطفاً دوباره تلاش کنید.');
+            }
             aborted = true;
           } else {
             throw err;
@@ -2426,6 +2460,9 @@
           clearTimeout(timer);
           if (signal) signal.removeEventListener('abort', onExternalAbort);
           try { reader.releaseLock(); } catch (_) {}
+        }
+        if (streamErrMsg && !fullText) {
+          throw new Error(`خطای استریم API: ${streamErrMsg}`);
         }
 
         return { res, data: { usage }, text: fullText, usage, aborted, finishReason: finishReason || (aborted ? 'aborted' : 'stop') };
@@ -3036,7 +3073,11 @@
           const dataRows = rows.slice(1).filter(r => r.some(c => String(c).trim() !== ''));
           const colStats = [];
           headers.forEach((h, colIdx) => {
-            const nums = dataRows.map(r => Number(String(r[colIdx] ?? '').replace(/,/g, '').trim())).filter(n => Number.isFinite(n) && String(dataRows[0]?.[colIdx] ?? '').trim() !== '');
+            const nums = dataRows
+              .map(r => String(r[colIdx] ?? '').replace(/,/g, '').trim())
+              .filter(s => s !== '')
+              .map(s => Number(s))
+              .filter(n => Number.isFinite(n));
             if (nums.length >= Math.max(1, Math.floor(dataRows.length * 0.5))) {
               const sum = nums.reduce((a, b) => a + b, 0);
               const min = Math.min(...nums);
@@ -3436,21 +3477,13 @@
       }
 
       function getAdaptiveMaxTokens({ requestedMax, tier, mayThink, isHeavy, verbosityMode, modelId }) {
-        const isCheap = /^(claude-haiku-5-5|qwen4-35b-a3b|deepseek-v4\.1-flash|gpt-6-luna)/i.test(String(modelId || ''));
-        const req = (Number.isFinite(requestedMax) && requestedMax > 0) ? requestedMax : 4096;
-        if (mayThink) return Math.max(req, 8192);
-        if (isHeavy) return Math.max(req, 6144);
-        if (verbosityMode === 'concise') {
-          if (tier === 1) return Math.min(req, 1024);
-          if (tier === 2) return Math.min(req, 2048);
-          return Math.min(req, 3072);
-        }
-        if (verbosityMode === 'balanced') {
-          if (tier === 1) return Math.min(req, 1536);
-          if (tier === 2) return Math.min(req, 3072);
-          return Math.max(req, 4096);
-        }
-        return isCheap ? Math.max(req, 6144) : Math.max(req, 4096);
+        // NOTE: max_tokens is only a ceiling — you are NEVER billed for unused ceiling tokens.
+        // Never choke output to 1024/1536 (especially in Persian where 1 token ~ 2 chars), so responses never truncate!
+        if (requestedMax === 0) return 16384;
+        const req = (Number.isFinite(requestedMax) && requestedMax > 0) ? requestedMax : 8192;
+        if (mayThink || isHeavy) return Math.max(req, 16384);
+        if (tier >= 3) return Math.max(req, 12288);
+        return Math.max(req, 8192);
       }
 
       function buildVerbosityTailInstruction(verbosityMode, survivalActive) {
@@ -3518,7 +3551,7 @@
         try {
           const payload = {
             model: compModel,
-            max_tokens: 650,
+            max_tokens: 1500,
             messages: [
               { role: 'system', content: 'خلاصه‌ساز حافظه گفتگو هستی. خلاصه قبلی و پیام‌های جدیدتر را در حداکثر ۲۰۰ کلمه فارسی دقیق و فشرده ادغام کن تا تمام تصمیم‌ها، فرمول‌ها، کدها، نام فایل‌ها و نتایج حفظ شود.' },
               { role: 'user', content: `${thread.runningSummary ? 'خلاصه قبلی:\n' + thread.runningSummary + '\n\n' : ''}پیام‌های جدیدتر برای فشرده‌سازی:\n${transcript}` }
@@ -3636,11 +3669,35 @@
           });
         });
 
+        // Ensure strict role alternation for non-system messages (prevents HTTP 400 on Anthropic/Gemini)
+        const normalized = [];
+        for (const msg of out) {
+          if (msg.role === 'system') {
+            normalized.push(msg);
+            continue;
+          }
+          const lastNonSys = normalized.length ? normalized[normalized.length - 1] : null;
+          if (!lastNonSys || lastNonSys.role === 'system') {
+            if (msg.role === 'assistant') continue; // never start conversation turn with orphaned assistant
+            normalized.push(msg);
+          } else if (lastNonSys.role === msg.role) {
+            // Merge consecutive same-role messages cleanly
+            if (typeof lastNonSys.content === 'string' && typeof msg.content === 'string') {
+              lastNonSys.content = `${lastNonSys.content}\n\n${msg.content}`;
+            } else {
+              const prevParts = Array.isArray(lastNonSys.content) ? lastNonSys.content : [{ type: 'text', text: String(lastNonSys.content || '') }];
+              const nextParts = Array.isArray(msg.content) ? msg.content : [{ type: 'text', text: String(msg.content || '') }];
+              lastNonSys.content = [...prevParts, ...nextParts];
+            }
+          } else {
+            normalized.push(msg);
+          }
+        }
         if (telemetryOut && typeof telemetryOut === 'object') {
           telemetryOut.ragSavedTokens = ragSavedTokens;
           telemetryOut.prunedHistoryTokens = prunedHistoryTokens;
         }
-        return out;
+        return normalized;
       }
 
       function extractAssistantReply(choice) {
@@ -3670,9 +3727,6 @@
         }
 
         if (mainContent) {
-          if (choice?.finish_reason === 'length') {
-            return mainContent + '\n\n> ⚠️ **توجه:** پاسخ به سقف توکن خروجی رسید و ممکن است ناتمام باشد.';
-          }
           return mainContent;
         }
         if (reasoningContent) {
@@ -3818,7 +3872,8 @@
             } else {
               sparsePages++;
               if (pageText && !hasGarbledPersianOrMath && pageText.length <= 15000) textParts.push(`[صفحه ${p}]\n${pageText}`);
-              if (images.length < Math.max(maxImagePages, Math.min(pageCount, 6))) {
+              const effectiveImgCap = (userCap === 0 && textParts.length > 0) ? 0 : Math.max(maxImagePages, Math.min(pageCount, 6));
+              if (images.length < effectiveImgCap) {
                 const baseVp = page.getViewport({ scale: 1 });
                 const targetScale = Math.min(1.5, 1300 / Math.max(1, baseVp.width));
                 const vp = page.getViewport({ scale: Math.max(0.85, targetScale) });
@@ -5425,7 +5480,12 @@
               shieldTags.push(cmpRes.idleTriggered ? `Idle Compact -${cmpRes.savedTokens}t` : `فشرده‌سازی -${cmpRes.savedTokens}t`);
             }
             const histTelemetry = {};
-            const history = sanitizeHistoryForApi(thread.messages, thread, displayText, histTelemetry);
+            let msgsForApi = thread.messages;
+            if (reuseUserMsg) {
+              const uIdx = thread.messages.lastIndexOf(reuseUserMsg);
+              if (uIdx >= 0) msgsForApi = thread.messages.slice(0, uIdx + 1);
+            }
+            const history = sanitizeHistoryForApi(msgsForApi, thread, displayText, histTelemetry);
             ragSavedTokens = histTelemetry.ragSavedTokens || 0;
             prunedHistoryTokens = histTelemetry.prunedHistoryTokens || 0;
             if (ragSavedTokens > 0) {
@@ -5455,7 +5515,17 @@
               finalMessages.push({ role: 'user', content: 'پاسخ قبلی را از نو و به‌صورت مستقل با صورت سؤال و منابع ارسالی تطبیق بده. خطاهای محاسباتی، ابهام‌ها، فرضیات جاافتاده یا ارجاعات اشتباه را مشخص کن و پاسخ اصلاح‌شده و مطمئن را بنویس.' });
             }
             if (tailDirectives.length) {
-              finalMessages.push({ role: 'system', content: tailDirectives.join('\n') });
+              const tailBlock = `\n\n<system-reminder>\n${tailDirectives.join('\n')}\n</system-reminder>`;
+              const lastM = finalMessages[finalMessages.length - 1];
+              if (lastM && lastM.role === 'user') {
+                if (Array.isArray(lastM.content)) {
+                  lastM.content = [...lastM.content, { type: 'text', text: tailBlock }];
+                } else {
+                  lastM.content = String(lastM.content || '') + tailBlock;
+                }
+              } else {
+                finalMessages[0] = { role: 'system', content: String(finalMessages[0].content || '') + '\n\n' + tailDirectives.join('\n') };
+              }
             }
             finalMessages = applyClaudeCacheBreakpoints(modelId, finalMessages);
 
@@ -5491,11 +5561,11 @@
               onDelta: (partial) => updateStreamingPreviewDom(partial)
             });
 
-            // If an expensive tier hits 429 insufficient credit, auto-fallback to claude-haiku-5-5 (4096 tokens) so the user still gets an answer!
+            // If an expensive tier hits 429 insufficient credit, auto-fallback to claude-haiku-5-5 (8192 tokens) so the user still gets an answer!
             if (!streamRes.res.ok && streamRes.res.status === 429 && /insufficient credit/i.test(String(streamRes.data?.error?.message || streamRes.data?.message || '')) && !/^claude-haiku-5-5/i.test(modelId)) {
               showToast('موجودی برای مدل سطح بالا کافی نبود؛ ارسال خودکار با Claude Haiku 5.5...', 'info');
               updateLiveTaskStep(2, 'active', 'سوییچ خودکار به Claude Haiku 5.5...', 'claude-haiku-5-5');
-              const ecoPayload = { ...payload, model: 'claude-haiku-5-5', max_tokens: 4096 };
+              const ecoPayload = { ...payload, model: 'claude-haiku-5-5', max_tokens: 8192 };
               delete ecoPayload.reasoning_effort;
               const ecoRes = await callChatCompletionsStream(ecoPayload, {
                 timeoutMs: 90000,
@@ -5504,6 +5574,8 @@
               });
               if (ecoRes.res.ok || ecoRes.aborted) {
                 streamRes = ecoRes;
+                payload.model = 'claude-haiku-5-5';
+                delete payload.reasoning_effort;
                 route.model = 'claude-haiku-5-5';
                 route.tier = 2;
                 route.reason = 'سوییچ خودکار به دلیل محدودیت موجودی';
@@ -5535,6 +5607,10 @@
                 onDelta: (partial) => updateStreamingPreviewDom(partial)
               });
               if (fb.res.ok && fb.text && fb.text.trim()) {
+                streamRes = fb;
+                payload.model = 'claude-haiku-5-5';
+                delete payload.reasoning_effort;
+                route.model = 'claude-haiku-5-5';
                 replyText = fb.text.trim();
                 inTokens += (fb.usage?.prompt_tokens || 0);
                 outTokens += (fb.usage?.completion_tokens || 0);
@@ -5542,8 +5618,44 @@
               }
             }
             finishReason = streamRes.finishReason || (streamRes.aborted ? 'aborted' : 'stop');
+
+            // Seamless Auto-Continuation: if output ever hits ceiling ('length'), continue automatically up to 2 times so the user NEVER receives a cut-off answer!
+            let autoContinueCount = 0;
+            while (!streamRes.aborted && finishReason === 'length' && replyText && autoContinueCount < 2) {
+              autoContinueCount++;
+              updateLiveTaskStep(2, 'active', `تکمیل خودکار ادامه پاسخ (بخش ${autoContinueCount + 1})...`);
+              const contPayload = {
+                ...payload,
+                max_tokens: Math.max(payload.max_tokens || 8192, 12288),
+                messages: [
+                  ...payload.messages,
+                  { role: 'assistant', content: replyText },
+                  { role: 'user', content: 'پاسخ قبلی دقیقاً در میانه متن به سقف خروجی رسید. بدون تکرار هیچ بخش قبلی و بدون مقدمه، دقیقاً از ادامه آخرین کلمه/خط قبلی ادامه بده تا پاسخ به‌طور کامل تمام شود.' }
+                ]
+              };
+              const baseBeforeCont = replyText;
+              const contRes = await callChatCompletionsStream(contPayload, {
+                timeoutMs: 120000,
+                signal: activeAbortController.signal,
+                onDelta: (partial) => updateStreamingPreviewDom(baseBeforeCont + partial)
+              });
+              if (contRes.aborted) {
+                replyText = (baseBeforeCont + (contRes.text || '')).trim() + '\n\n> ⏹ *تولید پاسخ توسط کاربر متوقف شد.*';
+                finishReason = 'aborted';
+                break;
+              }
+              if (!contRes.res.ok || !(contRes.text || '').trim()) break;
+              replyText = (baseBeforeCont + contRes.text).trim();
+              const cUsage = contRes.usage || contRes.data?.usage || {};
+              inTokens += (cUsage.prompt_tokens || 0);
+              outTokens += (cUsage.completion_tokens || estimateTokens(contRes.text));
+              reasoningTokens += Number(cUsage?.completion_tokens_details?.reasoning_tokens || 0);
+              cachedTokens += Number(cUsage?.prompt_tokens_details?.cached_tokens || cUsage?.cache_read_input_tokens || 0);
+              finishReason = contRes.finishReason || 'stop';
+            }
+
             citationNotice = auditSourceCitations(replyText, histTelemetry.injectedSources || []);
-            updateLiveTaskStep(2, 'done', streamRes.aborted ? 'متوقف شد' : 'تکمیل شد');
+            updateLiveTaskStep(2, 'done', (streamRes.aborted || finishReason === 'aborted') ? 'متوقف شد' : (autoContinueCount > 0 ? 'تکمیل خودکار شد' : 'تکمیل شد'));
           } else {
             await new Promise(r => setTimeout(r, 450));
             inTokens = estimateTokens(apiContent) + 25;
@@ -6187,6 +6299,8 @@
         const th = getActiveThread(user.id);
         th.messages = [];
         th.title = 'گفتگوی جدید';
+        th.runningSummary = '';
+        th.compactedCount = 0;
         saveState();
         renderChat();
       });
@@ -6432,6 +6546,10 @@
               inp.focus();
             }
             th.messages = th.messages.slice(0, idx);
+            if ((th.compactedCount || 0) >= idx) {
+              th.compactedCount = 0;
+              th.runningSummary = '';
+            }
             saveState();
             renderChat();
             showToast('پیام برای ویرایش آماده شد — تغییر دهید و ارسال کنید.', 'info');
