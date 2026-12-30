@@ -2268,6 +2268,10 @@
           cancelAnimationFrame(streamRafId);
           streamRafId = null;
         }
+        if (streamDelayTimer) {
+          clearTimeout(streamDelayTimer);
+          streamDelayTimer = null;
+        }
         streamPendingText = null;
         liveTaskState = null;
       }
@@ -2302,6 +2306,7 @@
 
       let lastStreamRenderAt = 0;
       let streamRafId = null;
+      let streamDelayTimer = null;
       let streamPendingText = null;
       let lastStreamRenderCostMs = 0;
 
@@ -2361,16 +2366,26 @@
         );
         if (force) {
           if (streamRafId) { cancelAnimationFrame(streamRafId); streamRafId = null; }
+          if (streamDelayTimer) { clearTimeout(streamDelayTimer); streamDelayTimer = null; }
           flushStreamingPreviewDom();
           return;
         }
         if (streamRafId) return;
-        if (now - lastStreamRenderAt >= minGap) {
+        const elapsed = now - lastStreamRenderAt;
+        if (elapsed >= minGap) {
+          if (streamDelayTimer) { clearTimeout(streamDelayTimer); streamDelayTimer = null; }
           streamRafId = requestAnimationFrame(flushStreamingPreviewDom);
+        } else if (!streamDelayTimer) {
+          streamDelayTimer = setTimeout(() => {
+            streamDelayTimer = null;
+            if (!streamRafId && streamPendingText !== null && liveTaskState) {
+              streamRafId = requestAnimationFrame(flushStreamingPreviewDom);
+            }
+          }, Math.max(16, minGap - elapsed));
         }
       }
 
-      async function callChatCompletionsStream(payload, { timeoutMs = 150000, signal = null, onDelta = null } = {}) {
+      async function callChatCompletionsStream(payload, { timeoutMs = 240000, idleTimeoutMs = 120000, signal = null, onDelta = null } = {}) {
         const endpoint = `${normalizeBaseUrl(state.apiConfig.baseUrl)}/chat/completions`;
         const doStreamFetch = async (bodyObj) => {
           const ctrl = new AbortController();
@@ -2380,10 +2395,18 @@
             if (signal.aborted) ctrl.abort();
             else signal.addEventListener('abort', onExternalAbort, { once: true });
           }
-          const timer = setTimeout(() => { stateFlags.timedOut = true; ctrl.abort(); }, timeoutMs);
+          let timerId = null;
+          const resetTimer = (ms) => {
+            if (timerId) clearTimeout(timerId);
+            timerId = setTimeout(() => { stateFlags.timedOut = true; ctrl.abort(); }, ms);
+          };
+          const clearWatchdog = () => {
+            if (timerId) { clearTimeout(timerId); timerId = null; }
+          };
+          resetTimer(Math.max(timeoutMs, 180000));
           try {
             const reqHeaders = buildHeaders();
-            if (!reqHeaders['Idempotency-Key']) {
+            if (!endpoint.includes('workers.dev') && !reqHeaders['Idempotency-Key']) {
               reqHeaders['Idempotency-Key'] = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('tp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
             }
             const res = await fetch(endpoint, {
@@ -2392,12 +2415,12 @@
               body: JSON.stringify(bodyObj),
               signal: ctrl.signal
             });
-            return { res, ctrl, timer, onExternalAbort, stateFlags };
+            return { res, ctrl, resetTimer, clearWatchdog, onExternalAbort, stateFlags };
           } catch (err) {
-            clearTimeout(timer);
+            clearWatchdog();
             if (signal) signal.removeEventListener('abort', onExternalAbort);
             if (stateFlags.timedOut && !stateFlags.externalAborted) {
-              throw new Error('زمان انتظار برای پاسخ سرور به پایان رسید (Timeout) — لطفاً دوباره تلاش کنید.');
+              throw new Error('سرور در شروع پاسخ بیش از حد طولانی معطل ماند (Timeout) — لطفاً دوباره تلاش کنید.');
             }
             throw err;
           }
@@ -2408,7 +2431,7 @@
 
         // Zero-cost HTTP 400 fallback for unsupported optional stream/reasoning fields
         if (!conn.res.ok && conn.res.status === 400) {
-          clearTimeout(conn.timer);
+          conn.clearWatchdog();
           if (signal) signal.removeEventListener('abort', conn.onExternalAbort);
           const errData = await conn.res.json().catch(() => ({}));
           const errMsg = String(errData?.error?.message || errData?.message || '').toLowerCase();
@@ -2443,9 +2466,9 @@
           }
         }
 
-        const { res, timer, onExternalAbort, stateFlags } = conn;
+        const { res, resetTimer, clearWatchdog, onExternalAbort, stateFlags } = conn;
         if (!res.ok) {
-          clearTimeout(timer);
+          clearWatchdog();
           if (signal) signal.removeEventListener('abort', onExternalAbort);
           const errData = await res.json().catch(() => ({}));
           return { res, data: errData, text: '', usage: null, aborted: false, finishReason: 'error' };
@@ -2453,7 +2476,7 @@
 
         const ct = (res.headers.get('content-type') || '').toLowerCase();
         if (!ct.includes('text/event-stream') || !res.body) {
-          clearTimeout(timer);
+          clearWatchdog();
           if (signal) signal.removeEventListener('abort', onExternalAbort);
           const data = await res.json().catch(() => ({}));
           const txt = extractAssistantReply(data?.choices?.[0]);
@@ -2472,6 +2495,8 @@
 
         let streamErrMsg = null;
         let chunkHadDelta = false;
+        let reasoningChars = 0;
+        let lastReasoningUiAt = -1000;
         const processSseLine = (rawLine) => {
           const line = rawLine.trim();
           if (!line.startsWith('data:')) return;
@@ -2488,12 +2513,27 @@
             if (delta && typeof delta.content === 'string' && delta.content.length) {
               fullText += delta.content;
               chunkHadDelta = true;
+            } else if (delta && (typeof delta.reasoning_content === 'string' || typeof delta.reasoning === 'string')) {
+              const rPiece = delta.reasoning_content || delta.reasoning || '';
+              if (rPiece.length) {
+                reasoningChars += rPiece.length;
+                const nowMs = performance.now();
+                if (!fullText && nowMs - lastReasoningUiAt > 500) {
+                  lastReasoningUiAt = nowMs;
+                  if (typeof updateLiveTaskStep === 'function') {
+                    updateLiveTaskStep(2, 'active', `در حال استدلال عمیق... (${reasoningChars.toLocaleString('fa-IR')} کاراکتر)`);
+                  }
+                }
+              }
             }
           } catch (_) {}
         };
+        // Switch to sliding idle watchdog once SSE stream opens: resets on EVERY chunk so long answers NEVER time out!
+        resetTimer(idleTimeoutMs);
         try {
           while (true) {
             const { value, done } = await reader.read();
+            resetTimer(idleTimeoutMs);
             if (done) {
               chunkHadDelta = false;
               buffer += decoder.decode();
@@ -2513,14 +2553,20 @@
         } catch (err) {
           if (err && err.name === 'AbortError') {
             if (stateFlags && stateFlags.timedOut && !stateFlags.externalAborted) {
-              throw new Error('زمان دریافت استریم به پایان رسید (Timeout) — لطفاً دوباره تلاش کنید.');
+              if (fullText && fullText.trim().length > 0) {
+                // Preserve already-received text and trigger seamless Auto-Continue instead of wiping the answer!
+                finishReason = 'length';
+              } else {
+                throw new Error('پاسخ از سرور دریافت نشد (Timeout) — لطفاً دوباره تلاش کنید.');
+              }
+            } else {
+              aborted = true;
             }
-            aborted = true;
           } else {
             throw err;
           }
         } finally {
-          clearTimeout(timer);
+          clearWatchdog();
           if (signal) signal.removeEventListener('abort', onExternalAbort);
           try { reader.releaseLock(); } catch (_) {}
         }
@@ -4294,8 +4340,8 @@
       async function fetchAvalaiLiveCredit(silent = false) {
         const key = (state.apiConfig.apiKey || '').trim();
         const base = normalizeBaseUrl(state.apiConfig.baseUrl);
-        const isAvalai = state.apiConfig.provider === 'avalai' || base.includes('avalai.ir');
-        if (!key || !isAvalai) {
+        const isDirectAvalaiKey = /^aa-/i.test(key) && !base.includes('workers.dev');
+        if (!key || !isDirectAvalaiKey) {
           if (!silent && !isAvalai) showToast('خواندن خودکار موجودی زنده برای کلیدهای AvalAI فعال است.', 'info');
           renderLiveBalanceCard();
           return null;
@@ -5301,8 +5347,10 @@
           renderAttachedFilesBar();
           document.getElementById('fileAttachInput').value = '';
           isSending = true;
+          setSendingUi(true);
           renderChat();
 
+          try {
           for (const att of currentAttachments) {
             if (att.kind === 'image' && att.images && att.images.length) {
               if (isLiveNow && state.earlyAccessConfig?.enabled !== false) {
@@ -5355,6 +5403,13 @@
 
           apiContent = imageParts.length ? [{ type: 'text', text: fullPrompt }, ...imageParts] : fullPrompt;
           userMsgObj.apiContent = apiContent;
+          } catch (ingErr) {
+            isSending = false;
+            setSendingUi(false);
+            showToast(`خطا در پردازش فایل پیوست: ${ingErr.message || ingErr}`, 'error');
+            renderChat();
+            return;
+          }
         }
 
         isSending = true;
@@ -5631,7 +5686,8 @@
 
             activeAbortController = new AbortController();
             let streamRes = await callChatCompletionsStream(payload, {
-              timeoutMs: 150000,
+              timeoutMs: 240000,
+              idleTimeoutMs: 120000,
               signal: activeAbortController.signal,
               onDelta: (partial) => updateStreamingPreviewDom(partial)
             });
