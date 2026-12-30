@@ -596,16 +596,19 @@
           </div>
           <form id="landingLoginForm" class="space-y-3.5">
             <div>
-              <label for="landingCodeInput" class="block text-xs text-[#b8b5ab] mb-1.5">کد دسترسی سازمانی</label>
-              <input id="landingCodeInput" type="text" required placeholder="مثلاً: ORG-1001" class="w-full rounded-xl bg-[#141411] border border-white/15 px-3.5 py-2.5 text-sm font-mono-num text-white placeholder-[#6d6b64] focus:outline-none focus:border-[#d97757] text-center tracking-wider" />
+              <label for="landingCodeInput" class="block text-xs text-[#b8b5ab] mb-1.5">کد دسترسی اختصاصی</label>
+              <input id="landingCodeInput" type="password" autocomplete="off" required placeholder="کد اختصاصی دریافتی از مدیر استخر" class="w-full rounded-xl bg-[#141411] border border-white/15 px-3.5 py-2.5 text-sm font-mono-num text-white placeholder-[#6d6b64] focus:outline-none focus:border-[#d97757] text-center tracking-wider" />
             </div>
-            <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white transition" style="background: var(--claude-accent);">
-              ورود به محیط چت
+            <button id="landingLoginSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white transition" style="background: var(--claude-accent);">
+              احراز هویت و ورود به چت
             </button>
           </form>
           <div class="mt-4 pt-3.5 border-t border-white/10">
-            <div class="text-[11px] text-[#8a887f] mb-2">کدهای تعریف‌شده در پنل فعلی (کلیک برای پر کردن):</div>
-            <div id="landingQuickCodes" class="flex flex-wrap gap-1.5"></div>
+            <div class="text-[11px] text-[#8a887f] flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+              <span>کد دسترسی شما سمت سرور (Cloudflare) بررسی می‌شود و بودجه شما امن است.</span>
+            </div>
+            <div id="landingQuickCodes" class="hidden"></div>
           </div>
         </div>
       </div>
@@ -1557,6 +1560,27 @@
 
   <div id="toastContainer" class="fixed bottom-5 left-5 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
 
+  <!-- ==================== SECURE ADMIN AUTH MODAL ==================== -->
+  <div id="adminAuthModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-white/15 bg-[#191916] p-6 shadow-2xl text-right">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <i data-lucide="lock" class="w-4 h-4 text-[#d97757]"></i>
+          <h3 class="text-sm font-bold text-[#faf9f5]">ورود امن مدیر استخر</h3>
+        </div>
+        <button id="closeAdminAuthModalBtn" type="button" class="text-xs text-[#9b9990] hover:text-white transition">بستن</button>
+      </div>
+      <p class="text-xs text-[#9b9990] mb-4 leading-relaxed">برای باز کردن پنل مدیریت، توکن اختصاصی ادمین (تأییدشده در سرور Cloudflare) را وارد کنید.</p>
+      <form id="adminAuthForm" class="space-y-3">
+        <input id="adminAuthTokenInput" type="password" autocomplete="off" required placeholder="توکن اختصاصی مدیر (ADM-...)" class="w-full rounded-xl bg-[#121210] border border-white/15 px-3.5 py-2.5 text-sm font-mono-num text-white placeholder-[#6d6b64] focus:outline-none focus:border-[#d97757] text-center tracking-wider" />
+        <div id="adminAuthErrorText" class="hidden text-xs text-rose-400"></div>
+        <button id="adminAuthSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white transition" style="background: var(--claude-accent);">
+          تأیید و ورود به پنل مدیریت
+        </button>
+      </form>
+    </div>
+  </div>
+
   <script>
     (function () {
       const STORAGE_KEY_V2 = 'token_pool_mvp_v2';
@@ -1821,14 +1845,9 @@
           },
           models: Array.isArray(migratedModels) && migratedModels.length ? migratedModels : [],
           users: [
-            { id: 'u1', name: 'مدیر استخر (فاندر)', role: 'مدیر سازمان', team: 'مدیریت', code: 'ORG-1001', presetId: 'developer', allowedTiers: [1, 2, 3, 4, 5], maxThinking: 'high', allowUpgrade: true, budgetUsd: 10, spentUsd: 0, locked: false },
-            { id: 'ea1', name: 'دانشجو ۱ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-101', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false },
-            { id: 'ea2', name: 'دانشجو ۲ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-102', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false },
-            { id: 'ea3', name: 'دانشجو ۳ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-103', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false },
-            { id: 'ea4', name: 'دانشجو ۴ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-104', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false },
-            { id: 'ea5', name: 'دانشجو ۵ (Early Access)', role: 'دانشجو', team: 'پایلوت دانشجویی', code: 'EA-105', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false }
+            { id: 'guest_placeholder', name: 'کاربر مهمان', role: 'عضو استخر', team: 'دسترسی اختصاصی', code: '', presetId: 'early_access_student', allowedTiers: [1, 2, 3, 4], maxThinking: 'medium', allowUpgrade: true, allowImageGen: false, imageQuota: 0, budgetUsd: 2.0, spentUsd: 0, locked: false, isAdmin: false }
           ],
-          activeUserId: 'u1',
+          activeUserId: 'guest_placeholder',
           threadsByUser: {},
           activeThreadByUser: {},
           logs: []
@@ -3952,8 +3971,106 @@
         }
       }
 
+      // ==================== SECURE SERVER-SIDE AUTH (V14.1) ====================
+      let sessionAdminUnlocked = false;
+      const SECURE_PROXY_BASE = 'https://tokenpool-proxy.mohammadmahdimatinfarid2004.workers.dev/v1';
+
+      function maskAccessCode(code) {
+        const s = String(code || '').trim();
+        if (!s) return '••••';
+        if (s.length <= 6) return '••••' + s.slice(-2);
+        return s.slice(0, 4) + '••••' + s.slice(-4);
+      }
+
+      async function verifyTokenWithProxy(accessToken) {
+        const base = (state.apiConfig && state.apiConfig.baseUrl && state.apiConfig.baseUrl.startsWith('https://'))
+          ? state.apiConfig.baseUrl.replace(/\/+$/, '')
+          : SECURE_PROXY_BASE;
+        const res = await fetch(`${base}/pool/me`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'X-Pool-User': accessToken
+          }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data || !data.valid) {
+          const msg = (data && data.error && data.error.message) || 'کد دسترسی معتبر نیست.';
+          return { ok: false, status: res.status, message: msg };
+        }
+        return { ok: true, profile: data };
+      }
+
+      function upsertServerVerifiedUser(accessToken, profile) {
+        const uid = profile.role === 'admin' ? 'srv_admin' : ('srv_' + accessToken.slice(-8));
+        const isAdmin = profile.role === 'admin';
+        let user = state.users.find(u => u.id === uid);
+        const allowedTiers = Array.isArray(profile.allowedTiers) && profile.allowedTiers.length
+          ? profile.allowedTiers
+          : (isAdmin ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]);
+        if (!user) {
+          user = {
+            id: uid,
+            name: profile.name || (isAdmin ? 'مدیر استخر' : 'عضو مجاز'),
+            role: isAdmin ? 'مدیر سازمان' : 'عضو استخر',
+            team: isAdmin ? 'مدیریت' : 'دسترسی خصوصی',
+            code: maskAccessCode(accessToken),
+            presetId: profile.presetId || (isAdmin ? 'developer' : 'early_access_student'),
+            allowedTiers,
+            maxThinking: isAdmin ? 'high' : 'medium',
+            allowUpgrade: true,
+            allowImageGen: false,
+            imageQuota: 0,
+            budgetUsd: Number(profile.budgetUsd || (isAdmin ? 10 : 2)),
+            spentUsd: Number(profile.spentUsd || 0),
+            locked: false,
+            isAdmin
+          };
+          state.users = state.users.filter(u => u.id !== 'guest_placeholder');
+          state.users.unshift(user);
+        } else {
+          user.name = profile.name || user.name;
+          user.budgetUsd = Number(profile.budgetUsd || user.budgetUsd);
+          if (Number.isFinite(Number(profile.spentUsd))) user.spentUsd = Number(profile.spentUsd);
+          user.allowedTiers = allowedTiers;
+          user.isAdmin = isAdmin;
+          user.code = maskAccessCode(accessToken);
+        }
+        state.activeUserId = user.id;
+        state.apiConfig = {
+          provider: 'cf_proxy',
+          baseUrl: (state.apiConfig && state.apiConfig.baseUrl && state.apiConfig.baseUrl.startsWith('https://'))
+            ? state.apiConfig.baseUrl
+            : SECURE_PROXY_BASE,
+          apiKey: accessToken,
+          mode: 'live'
+        };
+        if (isAdmin) sessionAdminUnlocked = true;
+        saveState();
+        return user;
+      }
+
+      function openAdminAuthModal() {
+        const modal = document.getElementById('adminAuthModal');
+        const err = document.getElementById('adminAuthErrorText');
+        const inp = document.getElementById('adminAuthTokenInput');
+        if (err) { err.textContent = ''; err.classList.add('hidden'); }
+        if (inp) inp.value = '';
+        if (modal) modal.classList.remove('hidden');
+        setTimeout(() => inp && inp.focus(), 40);
+      }
+
+      function closeAdminAuthModal() {
+        const modal = document.getElementById('adminAuthModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
       // ==================== VIEW ROUTER ====================
       function showView(viewName) {
+        if (viewName === 'admin' && !sessionAdminUnlocked) {
+          openAdminAuthModal();
+          return;
+        }
         state.currentView = viewName;
         saveState();
         const map = { landing: 'viewLanding', admin: 'viewAdmin', chat: 'viewChat' };
@@ -4002,12 +4119,8 @@
           ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>متصل به ${escapeHtml((PROVIDERS[state.apiConfig.provider] || {}).label || 'API')}</span>`
           : `<span class="w-1.5 h-1.5 rounded-full bg-[#6d6b64]"></span><span>آماده راه‌اندازی</span>`;
 
-        document.getElementById('landingQuickCodes').innerHTML = state.users.map(u => `
-          <button type="button" data-quick-code="${escapeHtml(u.code)}" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-[#d97757]/20 border border-white/10 hover:border-[#d97757]/40 text-[11px] text-[#d6d3c8] transition flex items-center gap-1.5">
-            <span class="font-mono-num text-[#f0a58b]">${escapeHtml(u.code)}</span>
-            <span class="text-[#8a887f]">${escapeHtml(u.name)}</span>
-          </button>
-        `).join('');
+        const qcEl = document.getElementById('landingQuickCodes');
+        if (qcEl) qcEl.innerHTML = '';
       }
 
       function renderLiveBalanceCard() {
@@ -4317,7 +4430,12 @@
         const thread = getActiveThread(user.id);
 
         document.getElementById('chatUserNameDisplay').textContent = user.name;
-        document.getElementById('chatUserCodeDisplay').textContent = user.code;
+        document.getElementById('chatUserCodeDisplay').textContent = maskAccessCode(user.code);
+        const canSeeAdmin = Boolean(user.isAdmin || sessionAdminUnlocked);
+        const chatAdminBtn = document.getElementById('chatGoAdminBtn');
+        const alertAdminBtn = document.getElementById('goToAdminFromAlertBtn');
+        if (chatAdminBtn) chatAdminBtn.classList.toggle('hidden', !canSeeAdmin);
+        if (alertAdminBtn) alertAdminBtn.classList.toggle('hidden', !canSeeAdmin);
         document.getElementById('chatUserAvatar').textContent = (user.name || 'ک').trim().charAt(0);
         document.getElementById('claudeGreetingTitle').textContent = `سلام، ${user.name.split(' ')[0]}`;
 
@@ -5328,25 +5446,68 @@
         document.getElementById('landingCodeInput').value = btn.dataset.quickCode;
       });
 
-      document.getElementById('landingLoginForm').addEventListener('submit', (e) => {
+      document.getElementById('landingLoginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const code = normalizeFaDigits(document.getElementById('landingCodeInput').value).trim().toUpperCase();
-        const found = state.users.find(u => String(u.code || '').trim().toUpperCase() === code);
-        if (!found) { showToast('کد سازمانی معتبر نیست. از کدهای EA-101 تا EA-105 یا ORG-1001 استفاده کنید.', 'error'); return; }
-        state.activeUserId = found.id;
-        // Auto-wire Cloudflare Proxy & student access code so students never need to touch Settings!
-        if (!state.apiConfig || state.apiConfig.provider === 'cf_proxy' || !state.apiConfig.apiKey) {
-          state.apiConfig = {
-            provider: 'cf_proxy',
-            baseUrl: 'https://tokenpool-proxy.mohammadmahdimatinfarid2004.workers.dev/v1',
-            apiKey: found.code,
-            mode: 'live'
-          };
+        const rawCode = normalizeFaDigits(document.getElementById('landingCodeInput').value).trim();
+        if (!rawCode || rawCode.length < 6) {
+          showToast('کد دسترسی معتبر نیست. لطفاً کد اختصاصی خود را از مدیر استخر دریافت کنید.', 'error');
+          return;
         }
-        saveState();
-        document.getElementById('landingUserLoginBox').classList.add('hidden');
-        document.getElementById('landingRoleCards').classList.remove('hidden');
-        showView('chat');
+        const btn = document.getElementById('landingLoginSubmitBtn');
+        const origTxt = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'در حال بررسی امن در سرور...'; }
+        try {
+          const check = await verifyTokenWithProxy(rawCode);
+          if (!check.ok) {
+            showToast(check.message || 'کد دسترسی معتبر نیست.', 'error');
+            return;
+          }
+          upsertServerVerifiedUser(rawCode, check.profile);
+          document.getElementById('landingCodeInput').value = '';
+          document.getElementById('landingUserLoginBox').classList.add('hidden');
+          document.getElementById('landingRoleCards').classList.remove('hidden');
+          showToast(`خوش آمدید، ${check.profile.name || 'کاربر مجاز'}!`, 'success');
+          showView('chat');
+        } catch (err) {
+          showToast('اتصال به سرور احراز هویت برقرار نشد. اینترنت خود را بررسی کنید.', 'error');
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = origTxt || 'احراز هویت و ورود به چت'; }
+        }
+      });
+
+      document.getElementById('closeAdminAuthModalBtn').addEventListener('click', closeAdminAuthModal);
+      document.getElementById('adminAuthForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const tok = normalizeFaDigits(document.getElementById('adminAuthTokenInput').value).trim();
+        const errEl = document.getElementById('adminAuthErrorText');
+        const btn = document.getElementById('adminAuthSubmitBtn');
+        if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+        if (!tok || tok.length < 8) {
+          if (errEl) { errEl.textContent = 'توکن مدیریت معتبر نیست.'; errEl.classList.remove('hidden'); }
+          return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'در حال تأیید...'; }
+        try {
+          const check = await verifyTokenWithProxy(tok);
+          if (!check.ok || !check.profile || check.profile.role !== 'admin') {
+            if (errEl) {
+              errEl.textContent = (check.ok && check.profile.role !== 'admin')
+                ? 'این کد مربوط به عضو عادی است و دسترسی مدیریت ندارد.'
+                : (check.message || 'توکن مدیریت معتبر نیست.');
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+          upsertServerVerifiedUser(tok, check.profile);
+          sessionAdminUnlocked = true;
+          closeAdminAuthModal();
+          showToast('پنل مدیریت با موفقیت باز شد.', 'success');
+          showView('admin');
+        } catch {
+          if (errEl) { errEl.textContent = 'خطا در اتصال به سرور Cloudflare برای تأیید ادمین.'; errEl.classList.remove('hidden'); }
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'تأیید و ورود به پنل مدیریت'; }
+        }
       });
 
       // Admin Navigation & Actions
@@ -5689,7 +5850,7 @@
         document.getElementById('toggleSidebarOpenBtn').classList.add('hidden');
       });
       document.getElementById('chatGoAdminBtn').addEventListener('click', () => showView('admin'));
-      document.getElementById('chatSignOutBtn').addEventListener('click', () => showView('landing'));
+      document.getElementById('chatSignOutBtn').addEventListener('click', () => { sessionAdminUnlocked = false; if (state.apiConfig) state.apiConfig.apiKey = ''; saveState(); showView('landing'); });
       document.getElementById('goToAdminFromAlertBtn').addEventListener('click', () => showView('admin'));
 
       document.getElementById('newThreadBtn').addEventListener('click', () => {
