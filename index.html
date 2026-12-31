@@ -668,6 +668,7 @@
       line-height: 1.65;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1784,6 +1785,79 @@
     </div>
   </div>
 
+  
+  <!-- ==================== V15.28 SUPABASE CLOUD AUTH & SYNC UI ==================== -->
+  <button id="sbCloudFloatingBtn" type="button" title="اتصال ابری و احراز هویت Supabase" class="fixed top-3 left-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#1c1b18]/90 hover:bg-[#262420] text-[#ecebe4] border border-emerald-500/35 shadow-lg backdrop-blur transition">
+    <span id="sbCloudDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+    <span id="sbCloudBtnLabel">☁️ ورود ابری Supabase</span>
+  </button>
+
+  <div id="supabaseAuthModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-[#1b1a17] border border-white/15 shadow-2xl p-5 text-right space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">☁️</span>
+          <div>
+            <h3 class="text-sm font-bold text-[#faf9f5]">حساب ابری Supabase</h3>
+            <p class="text-[11px] text-[#9b9990]">اتصال به پروژه tokenpool (awglubmizyxavicpzfbn)</p>
+          </div>
+        </div>
+        <button id="closeSbAuthModalBtn" type="button" class="text-[#9b9990] hover:text-white p-1 rounded-lg hover:bg-white/10 transition">✕</button>
+      </div>
+
+      <details id="sbConfigDetails" class="rounded-xl bg-[#121210] border border-white/10 p-3 text-xs space-y-2">
+        <summary class="cursor-pointer font-semibold text-[#e6e4dc] select-none">⚙️ تنظیمات اتصال پروژه Supabase</summary>
+        <div class="pt-2 space-y-2">
+          <div>
+            <label class="block text-[10.5px] text-[#9b9990] mb-1">Project URL</label>
+            <input id="sbProjectUrlInput" type="url" dir="ltr" value="https://awglubmizyxavicpzfbn.supabase.co" class="w-full rounded-lg bg-[#1b1a17] border border-white/15 px-2.5 py-1.5 text-[11px] text-white text-left" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] text-[#9b9990] mb-1">Publishable / Anon Public Key</label>
+            <input id="sbPublishableKeyInput" type="text" dir="ltr" placeholder="sb_publishable_..." class="w-full rounded-lg bg-[#1b1a17] border border-white/15 px-2.5 py-1.5 text-[11px] text-white text-left font-mono" />
+          </div>
+          <button id="sbSaveConfigBtn" type="button" class="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/35 transition">ذخیره و اتصال به Supabase</button>
+        </div>
+      </details>
+
+      <div id="sbSignedOutBox" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#121210] border border-white/10 text-xs">
+          <button id="sbTabSignIn" type="button" class="py-1.5 rounded-lg font-semibold bg-[#d97757]/20 text-[#f3ae96] border border-[#d97757]/35">ورود</button>
+          <button id="sbTabSignUp" type="button" class="py-1.5 rounded-lg font-semibold text-[#9b9990] hover:text-white">ثبت‌نام جدید</button>
+        </div>
+        <div id="sbFullNameWrap" class="hidden">
+          <label class="block text-[11px] text-[#b8b5ab] mb-1">نام و نام خانوادگی</label>
+          <input id="sbFullNameInput" type="text" placeholder="مثلاً: محمدمهدی" class="w-full rounded-xl bg-[#121210] border border-white/15 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#d97757]" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-[#b8b5ab] mb-1">ایمیل</label>
+          <input id="sbEmailInput" type="email" dir="ltr" placeholder="you@example.com" class="w-full rounded-xl bg-[#121210] border border-white/15 px-3 py-2 text-xs text-white text-left focus:outline-none focus:border-[#d97757]" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-[#b8b5ab] mb-1">رمز عبور (حداقل ۶ کاراکتر)</label>
+          <input id="sbPasswordInput" type="password" dir="ltr" placeholder="••••••••" class="w-full rounded-xl bg-[#121210] border border-white/15 px-3 py-2 text-xs text-white text-left focus:outline-none focus:border-[#d97757]" />
+        </div>
+        <div id="sbAuthMsg" class="hidden text-[11px] rounded-xl px-3 py-2"></div>
+        <button id="sbSubmitAuthBtn" type="button" class="w-full py-2.5 rounded-xl text-xs font-bold text-white transition" style="background: var(--claude-accent);">ورود به حساب ابری</button>
+        <p class="text-[10.5px] text-[#8a887f] leading-relaxed">نکته: اولین کاربری که ثبت‌نام کند به‌صورت خودکار نقش <strong>مدیر (Admin)</strong> دریافت می‌کند.</p>
+      </div>
+
+      <div id="sbSignedInBox" class="hidden space-y-3">
+        <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-1 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-emerald-300" id="sbProfileName">-</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/10 text-[#faf9f5]" id="sbProfileRole">student</span>
+          </div>
+          <div class="text-[11px] text-[#c9c6bc] font-mono-num" dir="ltr" id="sbProfileEmail">-</div>
+          <div class="text-[11px] text-emerald-200/90 pt-1" id="sbProfileBudget">بودجه ابری: -</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="sbSignOutBtn" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">خروج از حساب ابری</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toastContainer" class="fixed bottom-5 left-5 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
 
   <!-- ==================== SECURE ADMIN AUTH MODAL ==================== -->
@@ -2010,7 +2084,8 @@
         return {
           currentView: 'landing',
           adminSubTab: 'overview',
-          configVersion: 23,
+          configVersion: 24,
+          v1528Flags: { banditShadowMode: true, strictAcademicVerification: true, rrfHybridRetrieval: true, circuitBreaker: true, softDailyPacing: true, supabaseCloudBridge: true },
           shieldConfig: {
             prefixCacheLayering: true,
             stickyCacheRouting: true,
@@ -2188,9 +2263,14 @@
                 parsed.configVersion = 22;
               }
               const fresh=createCleanState();
-              parsed.configVersion=23;
+              if ((parsed.configVersion || 0) < 24) {
+                parsed.v1528Flags = { banditShadowMode: true, strictAcademicVerification: true, rrfHybridRetrieval: true, circuitBreaker: true, softDailyPacing: true, supabaseCloudBridge: true, ...(parsed.v1528Flags || {}) };
+              }
+              parsed.configVersion=24;
               parsed.apiConfig.apiKey='';
               parsed.earlyAccessConfig={...fresh.earlyAccessConfig,...parsed.earlyAccessConfig,visionReaderModel:'gemini-helium',visionFallbackModel:'gemini-3.8-flash'};
+              if(/gemini-4-neon|claude/i.test(parsed.earlyAccessConfig.visionReaderModel||'')) parsed.earlyAccessConfig.visionReaderModel='gemini-helium';
+              if(/gemini-4-neon|claude/i.test(parsed.earlyAccessConfig.visionFallbackModel||'')) parsed.earlyAccessConfig.visionFallbackModel='gemini-3.8-flash';
               if(/claude/i.test(parsed.earlyAccessConfig.routerModel)) parsed.earlyAccessConfig.routerModel='gpt-6-luna';
               for (const k in parsed.tiers) if(/claude/i.test(parsed.tiers[k])) parsed.tiers[k]=DEFAULT_TIERS[k];
               parsed.threadsByUser ||= {}; parsed.activeThreadByUser ||= {}; parsed.logs ||= [];
@@ -3406,14 +3486,28 @@
         }
         const N = entries.length, avg = entries.reduce((s,d)=>s+d.len,0)/(N||1);
         const df = terms.map(t=>entries.reduce((s,d)=>s+Number(d.tf.has(t)),0));
+        // v15.28 Phase E: BM25 + Structural Reciprocal Rank Fusion (RRF: weight / (60 + rank))
         for (const d of entries) {
-          d.score = (d.exact?90:0)+(d.sec?45:0)+(d.pageMatch?35:0)+(d.manual?5:0);
+          d.structScore = (d.exact?90:0)+(d.sec?45:0)+(d.pageMatch?35:0)+(d.manual?5:0);
+          d.bm25 = 0;
           terms.forEach((t,i)=>{
             const tf = d.tf.get(t) || 0;
-            if (tf) d.score += Math.log(1+(N-df[i]+.5)/(df[i]+.5)) * tf*2.2/(tf+1.2*(.25+.75*d.len/avg));
+            if (tf) d.bm25 += Math.log(1+(N-df[i]+.5)/(df[i]+.5)) * tf*2.2/(tf+1.2*(.25+.75*d.len/avg));
           });
-          if (d.ch.index===1 && files[d.fi].kind==='excel' && /ستون|میانگین|مجموع|نمودار|sum|avg|median/.test(q)) d.score+=14;
-          if (files[d.fi].id && thread?.messages?.at(-1)?.fileIds?.includes(files[d.fi].id)) d.score+=1.5;
+          if (d.ch.index===1 && files[d.fi].kind==='excel' && /ستون|میانگین|مجموع|نمودار|sum|avg|median/.test(q)) d.bm25+=14;
+          if (files[d.fi].id && thread?.messages?.at(-1)?.fileIds?.includes(files[d.fi].id)) d.bm25+=1.5;
+          d.score = d.structScore + d.bm25;
+        }
+        if (entries.length > 1) {
+          const byStruct = [...entries].sort((a,b)=>b.structScore-a.structScore || a.i-b.i);
+          const byBm25 = [...entries].sort((a,b)=>b.bm25-a.bm25 || a.i-b.i);
+          const structRank = new Map(byStruct.map((d,idx)=>[d.i, idx+1]));
+          const bm25Rank = new Map(byBm25.map((d,idx)=>[d.i, idx+1]));
+          for (const d of entries) {
+            const rrf = (d.structScore > 0 ? 120 / (60 + structRank.get(d.i)) : 0) + (d.bm25 > 0 ? 60 / (60 + bm25Rank.get(d.i)) : 0);
+            d.rrfScore = rrf;
+            d.score = d.structScore + d.bm25 + rrf * 20;
+          }
         }
         let pool = entries;
         if (sections.size) {
@@ -3745,14 +3839,24 @@
         if (readPages.size >= 80) readPages.delete(readPages.keys().next().value);
         readPages.set(key,value);
       }
+      const OCR_PIPELINE_VERSION = 'v28-ocr-1';
+      const inFlightOcrMap = new Map();
+      function ocrKeyV28(user, att, page) {
+        return `${ocrKey(user, att, page)}|${OCR_PIPELINE_VERSION}`;
+      }
       async function runOneTimeVisionIngestion(att, user, isLive) {
         const primaryVision = 'gemini-helium', fallbackVision = 'gemini-3.8-flash';
+        const dedupFlightKey = (user?.id || 'anon') + '|' + (att?.fingerprint || att?.name || 'file') + '|' + (att?.images?.length || 0) + '|' + OCR_PIPELINE_VERSION;
+        if (isLive && inFlightOcrMap.has(dedupFlightKey)) {
+          return inFlightOcrMap.get(dedupFlightKey);
+        }
+        const runPromise = (async () => {
         const pages = new Map();
         const images = (att.images || []).map((img,i)=>({...img,page:img.page || i+1}));
         const pending = images.filter(img=>{
-          const known = readPages.get(ocrKey(user,att,img.page));
-          if (known) pages.set(img.page,known);
-          return !known;
+          const known = readPages.get(ocrKeyV28(user,att,img.page)) || readPages.get(ocrKey(user,att,img.page));
+          if (known && known.text && String(known.text).trim()) { pages.set(img.page,known); return false; }
+          return true;
         });
         let costUsd = 0;
         if (isLive) for(let start=0;start<pending.length;start+=2) {
@@ -3778,12 +3882,15 @@
             }
             costUsd += charge.costUsd;
             const choice=data.choices?.[0], text=extractAssistantReply(choice);
-            if(!text || (choice.finish_reason && choice.finish_reason!=='stop')) continue;
+            const ocrReasoningTokens = Number(data?.usage?.completion_tokens_details?.reasoning_tokens || 0);
+            const ocrCompletionTokens = Number(data?.usage?.completion_tokens || 0);
+            const isReasoningOnlyOcr = !String(text || '').trim() && (ocrReasoningTokens > 0 || ocrCompletionTokens > 0);
+            if(isReasoningOnlyOcr || !String(text || '').trim() || (choice?.finish_reason && choice.finish_reason!=='stop')) continue;
             const marks=[...text.matchAll(/^[ \t#*]*\[(?:صفحه|Page)\s*([۰-۹٠-٩\d]+)\][* \t]*/gmi)];
             const save=(n,body)=>{
               if(!body.trim() || !missing.some(img=>img.page===n)) return;
-              const record={text:body.trim(),model};
-              pages.set(n,record); rememberPage(ocrKey(user,att,n),record);
+              const record={text:body.trim(),model,ocrVersion:OCR_PIPELINE_VERSION};
+              pages.set(n,record); rememberPage(ocrKeyV28(user,att,n),record);
             };
             if (!marks.length && missing.length===1) save(missing[0].page,text);
             else marks.forEach((m,i)=>save(+normalizeFaDigits(m[1]),text.slice(m.index+m[0].length,marks[i+1]?.index ?? text.length)));
@@ -3791,6 +3898,12 @@
         }
         return {pages,costUsd, model:[...new Set([...pages.values()].map(r=>r.model))].join(' + '),
           text:[...pages].sort(([a],[b])=>a-b).map(([n,x])=>'[صفحه '+n+']\n'+x.text).join('\n\n')};
+        })();
+        if (isLive) {
+          inFlightOcrMap.set(dedupFlightKey, runPromise);
+          runPromise.finally(() => inFlightOcrMap.delete(dedupFlightKey));
+        }
+        return runPromise;
       }
 
       async function storeAttachment(att,user,thread,live) {
@@ -4105,21 +4218,213 @@
         if(!Number.isFinite(space) || space<min || p.max_tokens<min) throw budgetError();
         p.max_tokens=Math.min(p.max_tokens,space);
       }
-      function recordCall(user,p,result,meta) {
+      // ==================== V15.28 PHASE A/B/C ENGINES (TELEMETRY, CIRCUIT BREAKER, PACING, ACADEMIC VERIFIER) ====================
+      const TP_APP_VERSION = 'v15.28';
+      const TP_POLICY_VERSION = '2026-12-31.v28';
+      const TP_RATE_VERSION = '2026-12-31';
+      const modelHealthRegistry = (() => {
+        const stats = new Map();
+        const COOLDOWN_MS = 90000;
+        function entry(model) {
+          if (!stats.has(model)) stats.set(model, { failures: 0, successes: 0, reasoningOnlyCount: 0, ewmaLatencyMs: 0, circuitUntil: 0, halfOpenProbed: false });
+          return stats.get(model);
+        }
+        return {
+          record(model, { ok = true, latencyMs = 0, reasoningOnly = false, timeout = false } = {}) {
+            if (!model) return;
+            const s = entry(model);
+            if (latencyMs > 0) s.ewmaLatencyMs = s.ewmaLatencyMs ? Math.round(s.ewmaLatencyMs * 0.7 + latencyMs * 0.3) : Math.round(latencyMs);
+            if (ok && !reasoningOnly) {
+              s.successes += 1; s.failures = 0; s.circuitUntil = 0; s.halfOpenProbed = false;
+            } else {
+              s.failures += 1;
+              if (reasoningOnly) s.reasoningOnlyCount += 1;
+              if (s.failures >= 2 || timeout || reasoningOnly) {
+                s.circuitUntil = Date.now() + COOLDOWN_MS;
+                s.halfOpenProbed = false;
+              }
+            }
+          },
+          isOpen(model) {
+            const s = stats.get(model);
+            if (!s || !s.circuitUntil) return false;
+            if (Date.now() >= s.circuitUntil) {
+              if (!s.halfOpenProbed) { s.halfOpenProbed = true; return false; } // allow 1 half-open probe
+              return false;
+            }
+            return true;
+          },
+          reset() { stats.clear(); },
+          snapshot() { return Object.fromEntries([...stats.entries()].map(([k, v]) => [k, { ...v }])); }
+        };
+      })();
+
+      const banditShadowLog = [];
+      function logBanditShadowDecision(entry) {
+        if (banditShadowLog.length >= 200) banditShadowLog.shift();
+        banditShadowLog.push({ ts: Date.now(), ...entry });
+      }
+
+      function getSoftDailyPacingStatus(user, opts = {}) {
+        const totalDays = Number(opts.totalDays || 30);
+        const elapsedDays = Math.max(1, Math.min(totalDays, Number(opts.elapsedDays || 1)));
+        const rate = Number(state.usdToToman || 301200);
+        const budgetUsd = Number(user?.budgetUsd || 2);
+        const spentUsd = Number(user?.spentUsd || 0);
+        const softDailyAllowanceUsd = budgetUsd / totalDays;
+        const carryForwardAllowanceUsd = softDailyAllowanceUsd * elapsedDays;
+        const remainingUsd = Math.max(0, budgetUsd - spentUsd);
+        const remainingDays = Math.max(1, totalDays - elapsedDays + 1);
+        const paceRatio = carryForwardAllowanceUsd > 0 ? spentUsd / carryForwardAllowanceUsd : 0;
+        return {
+          totalDays, elapsedDays, remainingDays, rateSnapshot: rate,
+          softDailyToman: Math.round(softDailyAllowanceUsd * rate),
+          carryForwardAllowanceToman: Math.round(carryForwardAllowanceUsd * rate),
+          spentToman: Math.round(spentUsd * rate),
+          remainingToman: Math.round(remainingUsd * rate),
+          paceRatio: Number(paceRatio.toFixed(3)),
+          advisoryOnly: true,
+          shouldTrimContext: paceRatio > 1.15
+        };
+      }
+
+      // Phase C: Zero-eval deterministic academic response verifier
+      function verifyAcademicResponseLocal({ question = '', answer = '', intent = {} } = {}) {
+        const qNorm = normalizeFaDigits(String(question || '')).trim();
+        const aNorm = normalizeFaDigits(String(answer || '')).trim();
+        if (!qNorm || !aNorm) return { status: 'inconclusive', checkType: 'empty', scope: 'response', evidence: 'پاسخ یا پرسش خالی است.' };
+
+        // 1. Hint-only compliance check (tutoring mode must not leak final numeric solution verbatim)
+        if (intent && intent.hint) {
+          const leakedFinal = /(?:پاسخ نهایی|جواب نهایی|final answer)\s*[:=]\s*[-+]?\d+/i.test(aNorm);
+          if (leakedFinal) {
+            return { status: 'fail', checkType: 'hint_policy', scope: 'tutoring', evidence: 'در حالت راهنمایی، پاسخ نهایی نباید افشا شود.' };
+          }
+          return { status: 'pass', checkType: 'hint_policy', scope: 'tutoring', evidence: 'راهنمایی بدون افشای پاسخ نهایی.' };
+        }
+
+        // 2. Exact arithmetic check
+        const exact = solveExactArithmeticLocal(qNorm);
+        if (exact) {
+          const hasExact = aNorm.includes(exact.exact) || (exact.decimal && aNorm.includes(exact.decimal));
+          return {
+            status: hasExact ? 'pass' : 'fail',
+            checkType: 'exact_arithmetic',
+            scope: 'arithmetic',
+            evidence: hasExact ? `مقدار دقیق ${exact.exact} تأیید شد.` : `مقدار مورد انتظار ${exact.exact} در پاسخ دیده نشد.`
+          };
+        }
+
+        // 3. Quadratic equation root substitution: ax^2 + bx + c = 0
+        const quadMatch = qNorm.replace(/\s+/g, '').match(/([+-]?\d*)x\^2([+-]\d*)x([+-]\d+)=0/i);
+        if (quadMatch) {
+          const parseCoef = (s) => (!s || s === '+') ? 1 : (s === '-' ? -1 : Number(s));
+          const a = parseCoef(quadMatch[1]), b = parseCoef(quadMatch[2]), c = Number(quadMatch[3]);
+          const roots = [...aNorm.matchAll(/x\s*(?:_?\d)?\s*=\s*([+-]?\d+(?:\.\d+)?)/gi)].map(m => Number(m[1]));
+          if (roots.length) {
+            const badRoots = roots.filter(r => Math.abs(a * r * r + b * r + c) > 1e-6);
+            if (badRoots.length) {
+              return { status: 'fail', checkType: 'algebra_root_substitution', scope: 'quadratic', evidence: `ریشه نامعتبر: x=${badRoots[0]} در معادله صدق نمی‌کند.` };
+            }
+            return { status: 'pass', checkType: 'algebra_root_substitution', scope: 'quadratic', evidence: `ریشه‌ها (${roots.join(', ')}) با جایگذاری تأیید شدند.` };
+          }
+          return { status: 'inconclusive', checkType: 'algebra_root_substitution', scope: 'quadratic', evidence: 'ریشه عددی قابل استخراج نبود.' };
+        }
+
+        // 4. Simple polynomial derivative check: d/dx(k x^n) = k*n x^(n-1)
+        const derivQ = qNorm.replace(/\s+/g, '').match(/(?:مشتق|derivative|d\/dx)\(?(\d*)x\^(\d+)\)?/i);
+        if (derivQ) {
+          const k = derivQ[1] ? Number(derivQ[1]) : 1;
+          const n = Number(derivQ[2]);
+          const expCoef = k * n, expPow = n - 1;
+          const expectedRe = expPow === 1
+            ? new RegExp(`(?<!\\d)${expCoef}\\s*\\*?\\s*x(?!\\^\\d)`, 'i')
+            : new RegExp(`(?<!\\d)${expCoef}\\s*\\*?\\s*x\\^${expPow}(?!\\d)`, 'i');
+          const ok = expectedRe.test(aNorm.replace(/\s+/g, ''));
+          return {
+            status: ok ? 'pass' : 'fail',
+            checkType: 'calculus_polynomial_derivative',
+            scope: 'calculus',
+            evidence: ok ? `مشتق ${expCoef}x^${expPow} تأیید شد.` : `عبارت مورد انتظار ${expCoef}x^${expPow} یافت نشد.`
+          };
+        }
+
+        // 5. 2x2 singular matrix inverse detector
+        const matMatch = qNorm.match(/(?:معکوس|وارون|inverse)[\s\S]*?\[\s*\[\s*([+-]?\d+)\s*,\s*([+-]?\d+)\s*\]\s*,\s*\[\s*([+-]?\d+)\s*,\s*([+-]?\d+)\s*\]\s*\]/i);
+        if (matMatch) {
+          const det = Number(matMatch[1]) * Number(matMatch[4]) - Number(matMatch[2]) * Number(matMatch[3]);
+          if (det === 0) {
+            const acknowledgesSingular = /منفرد|معکوس\s*ندارد|وارون\s*ندارد|دترمینان\s*(?:برابر\s*)?(?:با\s*)?0|دترمینان\s*صفر|singular|not invertible|no inverse/i.test(aNorm);
+            return {
+              status: acknowledgesSingular ? 'pass' : 'fail',
+              checkType: 'linear_algebra_singular_matrix',
+              scope: 'matrix_2x2',
+              evidence: acknowledgesSingular ? 'منفرد بودن ماتریس (det=0) به درستی تشخیص داده شد.' : 'ماتریس منفرد است (det=0) ولی پاسخ ادعای معکوس‌پذیری کرده است.'
+            };
+          }
+          return { status: 'inconclusive', checkType: 'linear_algebra_matrix', scope: 'matrix_2x2', evidence: `det=${det} (غیرمنفرد).` };
+        }
+
+        // 6. Physics dimensional/unit sanity check (velocity must not be reported in kg or m/s^2)
+        if (/سرعت|velocity|speed/i.test(qNorm) && !/شتاب|acceleration|نیرو|force/i.test(qNorm)) {
+          const wrongUnit = /\b\d+(?:\.\d+)?\s*(?:kg|کیلوگرم|m\/s\^2|متر بر مجذور ثانیه|N|نیوتن)\b/i.test(aNorm);
+          const rightUnit = /\b\d+(?:\.\d+)?\s*(?:m\/s|km\/h|متر بر ثانیه|کیلومتر بر ساعت)\b/i.test(aNorm);
+          if (wrongUnit && !rightUnit) {
+            return { status: 'fail', checkType: 'physics_unit_sanity', scope: 'kinematics', evidence: 'واحد گزارش‌شده با بُعد سرعت (m/s یا km/h) ناسازگار است.' };
+          }
+          if (rightUnit) {
+            return { status: 'pass', checkType: 'physics_unit_sanity', scope: 'kinematics', evidence: 'واحد سرعت از نظر بُعدی سازگار است.' };
+          }
+        }
+
+        return { status: 'unsupported', checkType: 'none', scope: 'general', evidence: 'بررسی قطعی محلی برای این نوع پرسش تعریف نشده است.' };
+      }
+
+      function recordCall(user,p,result,meta={}) {
         const u=result.usage || result.data?.usage || {};
+        const hasIn = Number.isFinite(u.prompt_tokens??u.input_tokens);
+        const hasOut = Number.isFinite(u.completion_tokens??u.output_tokens);
+        const hasReasoning = Number.isFinite(u.completion_tokens_details?.reasoning_tokens);
+        const hasCached = Number.isFinite(u.prompt_tokens_details?.cached_tokens??u.cache_read_input_tokens);
         const count=(v,fallback)=>Number.isFinite(v)&&v>=0 ? Math.floor(v):fallback;
         const content=result.text ?? extractAssistantReply(result.data?.choices?.[0]);
         const inTokens=count(u.prompt_tokens??u.input_tokens,requestTokens(p));
         const reasoningTokens=count(u.completion_tokens_details?.reasoning_tokens,Math.ceil((result.reasoningChars||0)/3));
+        // Reasoning is a subset of completion tokens — never double-charge it.
         const outTokens=count(u.completion_tokens??u.output_tokens,estimateTokens(content)+reasoningTokens);
         const cachedTokens=Math.min(inTokens,count(u.prompt_tokens_details?.cached_tokens??u.cache_read_input_tokens,0));
         const costUsd=calcCostUsd(p.model,inTokens,outTokens,cachedTokens);
-        const row={id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),time:nowTimeFa(),
-          userId:user.id,userName:user.name,team:user.team,model:p.model,effort:p.reasoning_effort||'none',
+        const estimatedFields = [];
+        if (!hasIn) estimatedFields.push('inTokens');
+        if (!hasOut) estimatedFields.push('outTokens');
+        if (!hasReasoning && reasoningTokens > 0) estimatedFields.push('reasoningTokens');
+        const row={
+          id:'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),
+          taskId: meta.taskId || ('t_'+Date.now().toString(36)),
+          turnId: meta.turnId || null,
+          parentTurnId: meta.parentTurnId || null,
+          attemptId: meta.attemptId || 1,
+          appVersion: TP_APP_VERSION,
+          policyVersion: TP_POLICY_VERSION,
+          rateVersion: TP_RATE_VERSION,
+          usdToTomanSnapshot: Number(state.usdToToman || 301200),
+          time:nowTimeFa(),
+          userId:user.id,userName:user.name,team:user.team,model:p.model,
+          selectionMode: meta.selectionMode || (meta.manual ? 'manual' : 'auto'),
+          requestedEffort: meta.requestedEffort || p.reasoning_effort || 'none',
+          actualEffortSent: Object.prototype.hasOwnProperty.call(p, 'reasoning_effort') ? p.reasoning_effort : null,
+          effort:p.reasoning_effort||'none',
           inTokens,outTokens,reasoningTokens,cachedTokens,costUsd,
-          estimatedTokens:!Number.isFinite(u.prompt_tokens??u.input_tokens)||!Number.isFinite(u.completion_tokens??u.output_tokens),
-          maxTokens:p.max_tokens,mode:'live',status:'ok',finishReason:result.finishReason||result.data?.choices?.[0]?.finish_reason||'unknown',
-          savedUsd:0,...meta};
+          reasoningReported: hasReasoning,
+          cachedReported: hasCached,
+          estimatedTokens: !hasIn || !hasOut,
+          estimatedFields,
+          meteringUncertain: Boolean(meta.meteringUncertain || (!hasIn && !hasOut && !result.res?.ok)),
+          isCounterfactualSaving: Boolean(meta.savedUsd),
+          maxTokens:p.max_tokens,mode:'live',status: result.res?.ok === false ? 'error' : 'ok',
+          finishReason:result.finishReason||result.data?.choices?.[0]?.finish_reason||'unknown',
+          savedUsd:0,...meta
+        };
         user.spentUsd=Number((Number(user.spentUsd)+costUsd).toFixed(12));
         state.logs.push(row);
         saveState();
@@ -4208,10 +4513,10 @@
       }
       function requestIntent(text) {
         const t=normalizeFaText(text);
-        const hint=/فقط (?:راهنمایی|هینت|اشاره)|حل نکن|جواب نده|hint only|فقط توضیح/.test(t);
+        const hint=/فقط\s*(?:یک|یه|کمی|یه\s*کم)?\s*(?:راهنمایی|هینت|اشاره|سرنخ)|(?:یک|یه)\s*(?:راهنمایی|سرنخ)\s*(?:کوتاه|کوچک)?|حل نکن|جواب نده|جواب (?:اخر|نهایی) (?:رو|را) نگو|hint only|فقط توضیح/.test(t);
         const doc=!hint && /(?:فایل|نسخه) (?:pdf|ورد|وورد|docx|word).{0,30}(?:می خواهم|میخوام|درست کن|تولید کن|بفرست)|(?:خروجی|تبدیل به|دانلود|در قالب|به صورت|نسخه)\s*(?:فایل\s*)?(?:وورد|ورد|word\b|pdf\b|پی دی اف|docx)|(?:وورد|ورد|word\b|pdf\b|پی دی اف|docx)\s*(?:بساز|بده|کن|تحویل|درست کن)|(?:گزارش|مقاله|جزوه|رزومه|نامه رسمی|برگه تمرین).{0,18}(?:کامل|رسمی|بنویس|بساز|تهیه کن|اماده کن)|(?:create|generate|export|make).{0,25}\b(?:word|pdf|docx|report)\b|full report/i.test(t);
         const pack=!hint && /(?:خروجی|فایل|ساخت|بساز|تحویل|تولید)\s*(?:فایل\s*)?(?:اکسل|xlsx|zip|زیپ)|(?:اکسل|xlsx|زیپ|zip)\s*(?:بساز|بده|کن|تحویل|درست کن)|پکیج کامل|بسته فایل|گزارش کامل ازمایشگاه|deliverable.pack/.test(t);
-        const project=!hint && (pack || /(?:همه|تمام|کل)\s*(?:ی\s*)?(?:سوال|تمرین)|پروژه کامل|گزارش کامل|مقاله کامل|full report|انجام کامل پروژه/.test(t));
+        const project=!hint && (pack || /(?:همه|تمام|کل)\s*(?:ی\s*)?(?:سوال|تمرین)|پروژه کامل|گزارش (?:کار )?(?:کامل|جامع)|مقاله کامل|full report|انجام کامل پروژه/.test(t));
         const hard=/اثبات|برهان|دیفرانسیل|انتگرال (دوگانه|سه گانه)|تبدیل (لاپلاس|فوریه)|پیچیدگی زمانی|دیباگ|رفع باگ|debug|proof|traceback|multi.step|```/.test(t);
         return {hint,doc,pack,project,hard};
       }
@@ -4220,7 +4525,7 @@
         if(!live || !eligible || !getShieldConfig().crossThreadLocalCache || thread.messages.length!==1 ||
           activeSources(thread).length || thread.runningSummary || text.length>4000 ||
           /امروز|دیروز|فردا|لحظه|اکنون|جدید|اخیر|روز|ساعت|قیمت|اخبار|جستجو|نرخ|تصادفی|فعلی|زمان|همین|قبلی|دوباره|ادامه|today|now|random|latest|current|price|news|https?:/i.test(text)) return miss;
-        const key=await computeTextSha256(JSON.stringify(['v23',user.id,state.apiConfig.baseUrl,text,mode,
+        const key=await computeTextSha256(JSON.stringify(['v24',user.id,state.apiConfig.baseUrl,text,mode,
           getEffectiveTiersForUser(user),getUserAllowedTiers(user),user.maxThinking,getShieldConfig(),
           getBudgetSurvivalStatus(user).active,state.earlyAccessConfig?.routerModel,state.earlyAccessConfig?.aiRouterEnabled,
           document.getElementById('maxTokensSelect').value,document.getElementById('verbositySelect').value]));
@@ -4324,16 +4629,25 @@
           const {res,data,charge}=await auxiliaryRequest(user,payload,25000,{stage:'compaction',stageLabel:'خلاصه حافظه',tier:1});
           if (!res.ok) return { compacted: false, savedTokens: 0, idleTriggered: false };
           const summary = extractAssistantReply(data?.choices?.[0]);
-          if (summary && summary.length > 20 && data.choices[0].finish_reason!=='length' && estimateTokens(summary)<sliceTokens+estimateTokens(thread.runningSummary)) {
+          const oldSummaryTokens = estimateTokens(thread.runningSummary || '');
+          const newSummaryTokens = estimateTokens(summary || '');
+          const netSavedTokens = (sliceTokens + oldSummaryTokens) - newSummaryTokens;
+          const compactFp = `${validMsgs.length - keepRecent}:${sliceTokens}`;
+          if (thread.lastCompactedFingerprint === compactFp) {
+            return { compacted: false, savedTokens: 0, idleTriggered: false, rejectedReason: 'duplicate_prefix' };
+          }
+          if (summary && summary.length > 20 && data.choices[0].finish_reason!=='length' && netSavedTokens >= 150) {
             thread.runningSummary = summary;
             thread.compactedCount = validMsgs.length - keepRecent;
-            const savedTokens=Math.max(0,sliceTokens-estimateTokens(summary));
+            thread.lastCompactedFingerprint = compactFp;
+            const savedTokens = netSavedTokens;
             const stats = ensureSavingsStats();
             stats.compactionSavedTokens += savedTokens;
             if (isIdleCold) stats.idleCompactions += 1;
-            charge.savedTokens=savedTokens;
+            if (charge) charge.savedTokens = savedTokens;
             return { compacted: true, savedTokens, idleTriggered: isIdleCold };
           }
+          return { compacted: false, savedTokens: 0, idleTriggered: false, rejectedReason: 'zero_or_negative_net_saving' };
         } catch (e) {}
         return { compacted: false, savedTokens: 0, idleTriggered: false };
       }
@@ -4526,10 +4840,32 @@
               {role:'user',content:JSON.stringify({recent,excerpt,request})}]};
             const spec=resolveModelReasoningEffort(router,'none');
             if(spec.send) p.reasoning_effort=spec.value;
-            try {
+            if (!modelHealthRegistry.isOpen(router)) try {
+              const t0 = Date.now();
               const {res,data,charge}=await auxiliaryRequest(user,p,5000,{stage:'router',stageLabel:'مسیریاب',tier:null});
+              const latencyMs = Date.now() - t0;
               if(res.ok) {
-                const parsed=JSON.parse(normalizeFaDigits(extractAssistantReply(data.choices?.[0])).replace(/^```(?:json)?\s*|\s*```$/gi,''));
+                const rawReply = extractAssistantReply(data.choices?.[0]);
+                const rFinish = data.choices?.[0]?.finish_reason || '';
+                const rReas = Number(data?.usage?.completion_tokens_details?.reasoning_tokens || 0);
+                const rOut = Number(data?.usage?.completion_tokens || 0);
+                const isReasoningOnly = !String(rawReply || '').trim() && (rReas > 0 || rOut > 0);
+                if (isReasoningOnly || rFinish === 'length' || !String(rawReply || '').trim()) {
+                  modelHealthRegistry.record(router, { ok: false, latencyMs, reasoningOnly: isReasoningOnly });
+                  throw Object.assign(Error('unusable_router_output'), { fallbackLocal: true });
+                }
+                const parsed=JSON.parse(normalizeFaDigits(rawReply).replace(/^```(?:json)?\s*|\s*```$/gi,''));
+                const schemaOk = parsed && typeof parsed === 'object' && [1,2,3,4].includes(parsed.tier)
+                  && (parsed.isProjectTask === undefined || typeof parsed.isProjectTask === 'boolean')
+                  && (parsed.needsDocExport === undefined || typeof parsed.needsDocExport === 'boolean');
+                if (!schemaOk) {
+                  modelHealthRegistry.record(router, { ok: false, latencyMs });
+                  throw Object.assign(Error('invalid_router_schema'), { fallbackLocal: true });
+                }
+                modelHealthRegistry.record(router, { ok: true, latencyMs });
+                if (state.v1528Flags?.banditShadowMode !== false) {
+                  logBanditShadowDecision({ router, tier: parsed.tier, latencyMs, queryLen: trimmed.length });
+                }
                 if ([1,2,3,4].includes(parsed.tier)) {
                   const fileQA=/س[ؤو]ال|صفحه|هینت|راهنمایی|از (?:این )?(?:pdf|فایل|جزوه)|از روی|توضیح|چیست|what is|question|summary/i.test(trimmed);
                   const isProjectTask=parsed.tier===4 && parsed.isProjectTask===true && !fileQA &&
@@ -7344,7 +7680,171 @@ ${chartsHtml}
         for(const id of ['apiKeyInput','modalApiKeyInput','adminAuthTokenInput','landingCodeInput']) document.getElementById(id).value='';
         sessionPayloadCache.clear(); readPages.clear(); markdownRenderCache.clear(); katexRenderCache.clear();
         document.getElementById('messagesContainer').replaceChildren();
-        showView('landing');
+  
+      // ==================== V15.28 SUPABASE AUTH MODAL WIRING ====================
+      (function initSupabaseCloudAuthModalV28() {
+        const openBtn = document.getElementById('sbCloudFloatingBtn');
+        const closeBtn = document.getElementById('closeSbAuthModalBtn');
+        const modal = document.getElementById('supabaseAuthModal');
+        const dot = document.getElementById('sbCloudDot');
+        const label = document.getElementById('sbCloudBtnLabel');
+        const cfgDetails = document.getElementById('sbConfigDetails');
+        const urlInput = document.getElementById('sbProjectUrlInput');
+        const keyInput = document.getElementById('sbPublishableKeyInput');
+        const saveCfgBtn = document.getElementById('sbSaveConfigBtn');
+        const signedOutBox = document.getElementById('sbSignedOutBox');
+        const signedInBox = document.getElementById('sbSignedInBox');
+        const tabIn = document.getElementById('sbTabSignIn');
+        const tabUp = document.getElementById('sbTabSignUp');
+        const nameWrap = document.getElementById('sbFullNameWrap');
+        const submitBtn = document.getElementById('sbSubmitAuthBtn');
+        const msgBox = document.getElementById('sbAuthMsg');
+        const outBtn = document.getElementById('sbSignOutBtn');
+        let authMode = 'signin';
+        let sbClient = null;
+        let sbSession = null;
+
+        function createClientFromConfig() {
+          if (!TP_SUPABASE_CONFIG.url || !TP_SUPABASE_CONFIG.publishableKey || !window.supabase) return null;
+          try {
+            return window.supabase.createClient(TP_SUPABASE_CONFIG.url, TP_SUPABASE_CONFIG.publishableKey);
+          } catch (_e) { return null; }
+        }
+
+        function showAuthMsg(txt, isErr = false) {
+          if (!msgBox) return;
+          msgBox.textContent = txt;
+          msgBox.className = `text-[11px] rounded-xl px-3 py-2 ${isErr ? 'bg-rose-500/15 text-rose-200 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/30'}`;
+          msgBox.classList.remove('hidden');
+        }
+
+        async function refreshUi() {
+          if (urlInput) urlInput.value = TP_SUPABASE_CONFIG.url || 'https://awglubmizyxavicpzfbn.supabase.co';
+          if (keyInput) keyInput.value = TP_SUPABASE_CONFIG.publishableKey || '';
+          if (cfgDetails && !TP_SUPABASE_CONFIG.publishableKey) cfgDetails.open = true;
+          if (sbSession && sbSession.user) {
+            if (signedOutBox) signedOutBox.classList.add('hidden');
+            if (signedInBox) signedInBox.classList.remove('hidden');
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            if (label) label.textContent = '☁️ متصل به Supabase';
+            const emailEl = document.getElementById('sbProfileEmail');
+            const nameEl = document.getElementById('sbProfileName');
+            const roleEl = document.getElementById('sbProfileRole');
+            const budgetEl = document.getElementById('sbProfileBudget');
+            if (emailEl) emailEl.textContent = sbSession.user.email || '-';
+            if (sbClient) {
+              const { data: prof } = await sbClient.from('profiles').select('*').eq('id', sbSession.user.id).maybeSingle();
+              if (prof) {
+                if (nameEl) nameEl.textContent = prof.full_name || sbSession.user.email;
+                if (roleEl) roleEl.textContent = prof.role || 'student';
+                const remUsd = Math.max(0, Number(prof.budget_usd || 0) - Number(prof.spent_usd || 0));
+                if (budgetEl) budgetEl.textContent = `باقی‌مانده ابری: $${remUsd.toFixed(4)} از $${Number(prof.budget_usd || 0).toFixed(2)}`;
+              }
+            }
+          } else {
+            if (signedOutBox) signedOutBox.classList.remove('hidden');
+            if (signedInBox) signedInBox.classList.add('hidden');
+            if (dot) dot.className = TP_SUPABASE_CONFIG.publishableKey ? 'w-2 h-2 rounded-full bg-sky-400' : 'w-2 h-2 rounded-full bg-amber-400';
+            if (label) label.textContent = '☁️ ورود ابری Supabase';
+          }
+        }
+
+        sbClient = createClientFromConfig();
+        if (openBtn && modal) openBtn.addEventListener('click', () => { refreshUi(); modal.classList.remove('hidden'); });
+        if (closeBtn && modal) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+        if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+
+        if (saveCfgBtn) {
+          saveCfgBtn.addEventListener('click', () => {
+            const url = (urlInput?.value || '').trim().replace(/\/+$/, '');
+            const publishableKey = (keyInput?.value || '').trim();
+            if (!url || !publishableKey) {
+              showAuthMsg('لطفاً هم Project URL و هم Publishable Key را وارد کنید.', true);
+              return;
+            }
+            localStorage.setItem('tp_supabase_config', JSON.stringify({ url, publishableKey }));
+            TP_SUPABASE_CONFIG.url = url;
+            TP_SUPABASE_CONFIG.publishableKey = publishableKey;
+            TP_SUPABASE_CONFIG.edgeProxyUrl = `${url}/functions/v1/ai-proxy`;
+            sbClient = createClientFromConfig();
+            if (cfgDetails) cfgDetails.open = false;
+            showAuthMsg('تنظیمات Supabase ذخیره شد! حالا می‌توانید ورود یا ثبت‌نام کنید.', false);
+            refreshUi();
+          });
+        }
+
+        const setMode = (m) => {
+          authMode = m;
+          if (nameWrap) nameWrap.classList.toggle('hidden', m !== 'signup');
+          if (submitBtn) submitBtn.textContent = m === 'signup' ? 'ساخت حساب ابری جدید' : 'ورود به حساب ابری';
+          if (tabIn && tabUp) {
+            tabIn.className = m === 'signin' ? 'py-1.5 rounded-lg font-semibold bg-[#d97757]/20 text-[#f3ae96] border border-[#d97757]/35' : 'py-1.5 rounded-lg font-semibold text-[#9b9990] hover:text-white';
+            tabUp.className = m === 'signup' ? 'py-1.5 rounded-lg font-semibold bg-[#d97757]/20 text-[#f3ae96] border border-[#d97757]/35' : 'py-1.5 rounded-lg font-semibold text-[#9b9990] hover:text-white';
+          }
+          if (msgBox) msgBox.classList.add('hidden');
+        };
+        if (tabIn) tabIn.addEventListener('click', () => setMode('signin'));
+        if (tabUp) tabUp.addEventListener('click', () => setMode('signup'));
+
+        if (submitBtn) {
+          submitBtn.addEventListener('click', async () => {
+            if (!sbClient) {
+              if (cfgDetails) cfgDetails.open = true;
+              showAuthMsg('ابتدا Publishable Key پروژه tokenpool را در بخش تنظیمات بالا وارد و ذخیره کنید.', true);
+              return;
+            }
+            const email = (document.getElementById('sbEmailInput')?.value || '').trim();
+            const password = document.getElementById('sbPasswordInput')?.value || '';
+            const fullName = (document.getElementById('sbFullNameInput')?.value || '').trim();
+            if (!email || password.length < 6) {
+              showAuthMsg('ایمیل معتبر و رمز عبور حداقل ۶ کاراکتری وارد کنید.', true);
+              return;
+            }
+            submitBtn.disabled = true;
+            try {
+              if (authMode === 'signup') {
+                const { data, error } = await sbClient.auth.signUp({
+                  email, password,
+                  options: { data: { full_name: fullName || email.split('@')[0] } }
+                });
+                if (error) throw error;
+                sbSession = data.session;
+                await refreshUi();
+                showAuthMsg('حساب ابری شما ساخته شد و متصل شدید!', false);
+              } else {
+                const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                sbSession = data.session;
+                await refreshUi();
+                showAuthMsg('با موفقیت به حساب ابری متصل شدید.', false);
+              }
+            } catch (err) {
+              showAuthMsg(err.message || 'خطا در احراز هویت Supabase', true);
+            } finally {
+              submitBtn.disabled = false;
+            }
+          });
+        }
+
+        if (outBtn) {
+          outBtn.addEventListener('click', async () => {
+            if (sbClient) await sbClient.auth.signOut();
+            sbSession = null;
+            await refreshUi();
+          });
+        }
+
+        if (sbClient) {
+          sbClient.auth.getSession().then(({ data }) => {
+            sbSession = data?.session || null;
+            refreshUi();
+          }).catch(() => {});
+        } else {
+          refreshUi();
+        }
+      })();
+
+      showView('landing');
       }
       document.getElementById('adminBackLandingBtn').addEventListener('click',signOut);
       document.getElementById('adminOpenChatBtn').addEventListener('click', () => showView('chat'));
@@ -8355,7 +8855,7 @@ ${chartsHtml}
             dragDepth = 0;
             dropOverlay.classList.remove('active');
             const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
-            if (files.length) handleIncomingFiles(files);
+            if (files.length) handleAttachedFiles(files);
           });
         }
         document.addEventListener('click', (e) => {
@@ -8628,6 +9128,45 @@ ${chartsHtml}
           }
         }
       });
+
+      // ==================== V15.28 SUPABASE CLOUD BRIDGE (OPTIONAL, CONFIGURABLE) ====================
+      function loadSavedSupabaseConfig() {
+        try {
+          const qp = new URLSearchParams(window.location.search || '');
+          const saved = JSON.parse(localStorage.getItem('tp_supabase_config') || '{}');
+          const url = String(qp.get('sb_url') || saved.url || 'https://awglubmizyxavicpzfbn.supabase.co').trim().replace(/\/+$/, '');
+          const publishableKey = String(qp.get('sb_key') || saved.publishableKey || '').trim();
+          return {
+            url,
+            publishableKey,
+            edgeProxyUrl: url ? `${url}/functions/v1/ai-proxy` : ''
+          };
+        } catch (_e) {
+          return { url: '', publishableKey: '', edgeProxyUrl: '' };
+        }
+      }
+      const TP_SUPABASE_CONFIG = loadSavedSupabaseConfig();
+      // Read-only test & benchmark export hook (v15.28)
+      window.__TP_V15_28__ = {
+        version: TP_APP_VERSION,
+        policyVersion: TP_POLICY_VERSION,
+        supabaseConfig: TP_SUPABASE_CONFIG,
+        solveExactArithmeticLocal,
+        verifyAcademicResponseLocal,
+        retrieveWorkspaceChunks,
+        routePromptHybrid,
+        maybeCompactThreadHistory,
+        runOneTimeVisionIngestion,
+        recordCall,
+        modelHealthRegistry,
+        getSoftDailyPacingStatus,
+        requestIntent,
+        chunkDocumentText,
+        sanitizeHistoryForApi,
+        buildAuditReportPayload,
+        getState: () => state,
+        getBanditShadowLog: () => [...banditShadowLog]
+      };
 
       showView('landing');
     })();
