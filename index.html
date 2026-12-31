@@ -1787,12 +1787,12 @@
 
   
   <!-- ==================== V15.28 SUPABASE CLOUD AUTH & SYNC UI ==================== -->
-  <button id="sbCloudFloatingBtn" type="button" title="اتصال ابری و احراز هویت Supabase" class="fixed top-3 left-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#1c1b18]/90 hover:bg-[#262420] text-[#ecebe4] border border-emerald-500/35 shadow-lg backdrop-blur transition">
+  <button id="sbCloudFloatingBtn" type="button" title="اتصال ابری و احراز هویت Supabase" class="fixed top-3 left-3 z-[9990] inline-flex items-center gap-1.5 cursor-pointer px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#1c1b18]/90 hover:bg-[#262420] text-[#ecebe4] border border-emerald-500/35 shadow-lg backdrop-blur transition">
     <span id="sbCloudDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
     <span id="sbCloudBtnLabel">☁️ ورود ابری Supabase</span>
   </button>
 
-  <div id="supabaseAuthModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="supabaseAuthModal" class="hidden fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-[#1b1a17] border border-white/15 shadow-2xl p-5 text-right space-y-4">
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <div class="flex items-center gap-2">
@@ -1814,7 +1814,7 @@
           </div>
           <div>
             <label class="block text-[10.5px] text-[#9b9990] mb-1">Publishable / Anon Public Key</label>
-            <input id="sbPublishableKeyInput" type="text" dir="ltr" placeholder="sb_publishable_..." class="w-full rounded-lg bg-[#1b1a17] border border-white/15 px-2.5 py-1.5 text-[11px] text-white text-left font-mono" />
+            <input id="sbPublishableKeyInput" type="text" dir="ltr" value="sb_publishable_ENWyDbGQNMz3ouoPPlpwCg_SaRhD3Fn" placeholder="sb_publishable_..." class="w-full rounded-lg bg-[#1b1a17] border border-white/15 px-2.5 py-1.5 text-[11px] text-white text-left font-mono" />
           </div>
           <button id="sbSaveConfigBtn" type="button" class="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/35 transition">ذخیره و اتصال به Supabase</button>
         </div>
@@ -7681,169 +7681,6 @@ ${chartsHtml}
         sessionPayloadCache.clear(); readPages.clear(); markdownRenderCache.clear(); katexRenderCache.clear();
         document.getElementById('messagesContainer').replaceChildren();
   
-      // ==================== V15.28 SUPABASE AUTH MODAL WIRING ====================
-      (function initSupabaseCloudAuthModalV28() {
-        const openBtn = document.getElementById('sbCloudFloatingBtn');
-        const closeBtn = document.getElementById('closeSbAuthModalBtn');
-        const modal = document.getElementById('supabaseAuthModal');
-        const dot = document.getElementById('sbCloudDot');
-        const label = document.getElementById('sbCloudBtnLabel');
-        const cfgDetails = document.getElementById('sbConfigDetails');
-        const urlInput = document.getElementById('sbProjectUrlInput');
-        const keyInput = document.getElementById('sbPublishableKeyInput');
-        const saveCfgBtn = document.getElementById('sbSaveConfigBtn');
-        const signedOutBox = document.getElementById('sbSignedOutBox');
-        const signedInBox = document.getElementById('sbSignedInBox');
-        const tabIn = document.getElementById('sbTabSignIn');
-        const tabUp = document.getElementById('sbTabSignUp');
-        const nameWrap = document.getElementById('sbFullNameWrap');
-        const submitBtn = document.getElementById('sbSubmitAuthBtn');
-        const msgBox = document.getElementById('sbAuthMsg');
-        const outBtn = document.getElementById('sbSignOutBtn');
-        let authMode = 'signin';
-        let sbClient = null;
-        let sbSession = null;
-
-        function createClientFromConfig() {
-          if (!TP_SUPABASE_CONFIG.url || !TP_SUPABASE_CONFIG.publishableKey || !window.supabase) return null;
-          try {
-            return window.supabase.createClient(TP_SUPABASE_CONFIG.url, TP_SUPABASE_CONFIG.publishableKey);
-          } catch (_e) { return null; }
-        }
-
-        function showAuthMsg(txt, isErr = false) {
-          if (!msgBox) return;
-          msgBox.textContent = txt;
-          msgBox.className = `text-[11px] rounded-xl px-3 py-2 ${isErr ? 'bg-rose-500/15 text-rose-200 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/30'}`;
-          msgBox.classList.remove('hidden');
-        }
-
-        async function refreshUi() {
-          if (urlInput) urlInput.value = TP_SUPABASE_CONFIG.url || 'https://awglubmizyxavicpzfbn.supabase.co';
-          if (keyInput) keyInput.value = TP_SUPABASE_CONFIG.publishableKey || '';
-          if (cfgDetails && !TP_SUPABASE_CONFIG.publishableKey) cfgDetails.open = true;
-          if (sbSession && sbSession.user) {
-            if (signedOutBox) signedOutBox.classList.add('hidden');
-            if (signedInBox) signedInBox.classList.remove('hidden');
-            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-            if (label) label.textContent = '☁️ متصل به Supabase';
-            const emailEl = document.getElementById('sbProfileEmail');
-            const nameEl = document.getElementById('sbProfileName');
-            const roleEl = document.getElementById('sbProfileRole');
-            const budgetEl = document.getElementById('sbProfileBudget');
-            if (emailEl) emailEl.textContent = sbSession.user.email || '-';
-            if (sbClient) {
-              const { data: prof } = await sbClient.from('profiles').select('*').eq('id', sbSession.user.id).maybeSingle();
-              if (prof) {
-                if (nameEl) nameEl.textContent = prof.full_name || sbSession.user.email;
-                if (roleEl) roleEl.textContent = prof.role || 'student';
-                const remUsd = Math.max(0, Number(prof.budget_usd || 0) - Number(prof.spent_usd || 0));
-                if (budgetEl) budgetEl.textContent = `باقی‌مانده ابری: $${remUsd.toFixed(4)} از $${Number(prof.budget_usd || 0).toFixed(2)}`;
-              }
-            }
-          } else {
-            if (signedOutBox) signedOutBox.classList.remove('hidden');
-            if (signedInBox) signedInBox.classList.add('hidden');
-            if (dot) dot.className = TP_SUPABASE_CONFIG.publishableKey ? 'w-2 h-2 rounded-full bg-sky-400' : 'w-2 h-2 rounded-full bg-amber-400';
-            if (label) label.textContent = '☁️ ورود ابری Supabase';
-          }
-        }
-
-        sbClient = createClientFromConfig();
-        if (openBtn && modal) openBtn.addEventListener('click', () => { refreshUi(); modal.classList.remove('hidden'); });
-        if (closeBtn && modal) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
-        if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
-
-        if (saveCfgBtn) {
-          saveCfgBtn.addEventListener('click', () => {
-            const url = (urlInput?.value || '').trim().replace(/\/+$/, '');
-            const publishableKey = (keyInput?.value || '').trim();
-            if (!url || !publishableKey) {
-              showAuthMsg('لطفاً هم Project URL و هم Publishable Key را وارد کنید.', true);
-              return;
-            }
-            localStorage.setItem('tp_supabase_config', JSON.stringify({ url, publishableKey }));
-            TP_SUPABASE_CONFIG.url = url;
-            TP_SUPABASE_CONFIG.publishableKey = publishableKey;
-            TP_SUPABASE_CONFIG.edgeProxyUrl = `${url}/functions/v1/ai-proxy`;
-            sbClient = createClientFromConfig();
-            if (cfgDetails) cfgDetails.open = false;
-            showAuthMsg('تنظیمات Supabase ذخیره شد! حالا می‌توانید ورود یا ثبت‌نام کنید.', false);
-            refreshUi();
-          });
-        }
-
-        const setMode = (m) => {
-          authMode = m;
-          if (nameWrap) nameWrap.classList.toggle('hidden', m !== 'signup');
-          if (submitBtn) submitBtn.textContent = m === 'signup' ? 'ساخت حساب ابری جدید' : 'ورود به حساب ابری';
-          if (tabIn && tabUp) {
-            tabIn.className = m === 'signin' ? 'py-1.5 rounded-lg font-semibold bg-[#d97757]/20 text-[#f3ae96] border border-[#d97757]/35' : 'py-1.5 rounded-lg font-semibold text-[#9b9990] hover:text-white';
-            tabUp.className = m === 'signup' ? 'py-1.5 rounded-lg font-semibold bg-[#d97757]/20 text-[#f3ae96] border border-[#d97757]/35' : 'py-1.5 rounded-lg font-semibold text-[#9b9990] hover:text-white';
-          }
-          if (msgBox) msgBox.classList.add('hidden');
-        };
-        if (tabIn) tabIn.addEventListener('click', () => setMode('signin'));
-        if (tabUp) tabUp.addEventListener('click', () => setMode('signup'));
-
-        if (submitBtn) {
-          submitBtn.addEventListener('click', async () => {
-            if (!sbClient) {
-              if (cfgDetails) cfgDetails.open = true;
-              showAuthMsg('ابتدا Publishable Key پروژه tokenpool را در بخش تنظیمات بالا وارد و ذخیره کنید.', true);
-              return;
-            }
-            const email = (document.getElementById('sbEmailInput')?.value || '').trim();
-            const password = document.getElementById('sbPasswordInput')?.value || '';
-            const fullName = (document.getElementById('sbFullNameInput')?.value || '').trim();
-            if (!email || password.length < 6) {
-              showAuthMsg('ایمیل معتبر و رمز عبور حداقل ۶ کاراکتری وارد کنید.', true);
-              return;
-            }
-            submitBtn.disabled = true;
-            try {
-              if (authMode === 'signup') {
-                const { data, error } = await sbClient.auth.signUp({
-                  email, password,
-                  options: { data: { full_name: fullName || email.split('@')[0] } }
-                });
-                if (error) throw error;
-                sbSession = data.session;
-                await refreshUi();
-                showAuthMsg('حساب ابری شما ساخته شد و متصل شدید!', false);
-              } else {
-                const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-                if (error) throw error;
-                sbSession = data.session;
-                await refreshUi();
-                showAuthMsg('با موفقیت به حساب ابری متصل شدید.', false);
-              }
-            } catch (err) {
-              showAuthMsg(err.message || 'خطا در احراز هویت Supabase', true);
-            } finally {
-              submitBtn.disabled = false;
-            }
-          });
-        }
-
-        if (outBtn) {
-          outBtn.addEventListener('click', async () => {
-            if (sbClient) await sbClient.auth.signOut();
-            sbSession = null;
-            await refreshUi();
-          });
-        }
-
-        if (sbClient) {
-          sbClient.auth.getSession().then(({ data }) => {
-            sbSession = data?.session || null;
-            refreshUi();
-          }).catch(() => {});
-        } else {
-          refreshUi();
-        }
-      })();
-
       showView('landing');
       }
       document.getElementById('adminBackLandingBtn').addEventListener('click',signOut);
@@ -9135,7 +8972,7 @@ ${chartsHtml}
           const qp = new URLSearchParams(window.location.search || '');
           const saved = JSON.parse(localStorage.getItem('tp_supabase_config') || '{}');
           const url = String(qp.get('sb_url') || saved.url || 'https://awglubmizyxavicpzfbn.supabase.co').trim().replace(/\/+$/, '');
-          const publishableKey = String(qp.get('sb_key') || saved.publishableKey || '').trim();
+          const publishableKey = String(qp.get('sb_key') || saved.publishableKey || 'sb_publishable_ENWyDbGQNMz3ouoPPlpwCg_SaRhD3Fn').trim();
           return {
             url,
             publishableKey,
@@ -9146,6 +8983,171 @@ ${chartsHtml}
         }
       }
       const TP_SUPABASE_CONFIG = loadSavedSupabaseConfig();
+
+      // ==================== V15.28 SUPABASE AUTH MODAL WIRING ====================
+      (function initSupabaseCloudAuthModalV28() {
+        const openBtn = document.getElementById('sbCloudFloatingBtn');
+        const closeBtn = document.getElementById('closeSbAuthModalBtn');
+        const modal = document.getElementById('supabaseAuthModal');
+        const dot = document.getElementById('sbCloudDot');
+        const label = document.getElementById('sbCloudBtnLabel');
+        const cfgDetails = document.getElementById('sbConfigDetails');
+        const urlInput = document.getElementById('sbProjectUrlInput');
+        const keyInput = document.getElementById('sbPublishableKeyInput');
+        const saveCfgBtn = document.getElementById('sbSaveConfigBtn');
+        const signedOutBox = document.getElementById('sbSignedOutBox');
+        const signedInBox = document.getElementById('sbSignedInBox');
+        const tabIn = document.getElementById('sbTabSignIn');
+        const tabUp = document.getElementById('sbTabSignUp');
+        const nameWrap = document.getElementById('sbFullNameWrap');
+        const submitBtn = document.getElementById('sbSubmitAuthBtn');
+        const msgBox = document.getElementById('sbAuthMsg');
+        const outBtn = document.getElementById('sbSignOutBtn');
+        let authMode = 'signin';
+        let sbClient = null;
+        let sbSession = null;
+
+        function createClientFromConfig() {
+          if (!TP_SUPABASE_CONFIG.url || !TP_SUPABASE_CONFIG.publishableKey || !window.supabase) return null;
+          try {
+            return window.supabase.createClient(TP_SUPABASE_CONFIG.url, TP_SUPABASE_CONFIG.publishableKey);
+          } catch (_e) { return null; }
+        }
+
+        function showAuthMsg(txt, isErr = false) {
+          if (!msgBox) return;
+          msgBox.textContent = txt;
+          msgBox.className = `text-[11px] rounded-xl px-3 py-2 ${isErr ? 'bg-rose-500/15 text-rose-200 border border-rose-500/30' : 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/30'}`;
+          msgBox.classList.remove('hidden');
+        }
+
+        async function refreshUi() {
+          if (urlInput) urlInput.value = TP_SUPABASE_CONFIG.url || 'https://awglubmizyxavicpzfbn.supabase.co';
+          if (keyInput) keyInput.value = TP_SUPABASE_CONFIG.publishableKey || '';
+          if (cfgDetails && !TP_SUPABASE_CONFIG.publishableKey) cfgDetails.open = true;
+          if (sbSession && sbSession.user) {
+            if (signedOutBox) signedOutBox.classList.add('hidden');
+            if (signedInBox) signedInBox.classList.remove('hidden');
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            if (label) label.textContent = '☁️ متصل به Supabase';
+            const emailEl = document.getElementById('sbProfileEmail');
+            const nameEl = document.getElementById('sbProfileName');
+            const roleEl = document.getElementById('sbProfileRole');
+            const budgetEl = document.getElementById('sbProfileBudget');
+            if (emailEl) emailEl.textContent = sbSession.user.email || '-';
+            if (sbClient) {
+              const { data: prof } = await sbClient.from('profiles').select('*').eq('id', sbSession.user.id).maybeSingle();
+              if (prof) {
+                if (nameEl) nameEl.textContent = prof.full_name || sbSession.user.email;
+                if (roleEl) roleEl.textContent = prof.role || 'student';
+                const remUsd = Math.max(0, Number(prof.budget_usd || 0) - Number(prof.spent_usd || 0));
+                if (budgetEl) budgetEl.textContent = `باقی‌مانده ابری: $${remUsd.toFixed(4)} از $${Number(prof.budget_usd || 0).toFixed(2)}`;
+              }
+            }
+          } else {
+            if (signedOutBox) signedOutBox.classList.remove('hidden');
+            if (signedInBox) signedInBox.classList.add('hidden');
+            if (dot) dot.className = TP_SUPABASE_CONFIG.publishableKey ? 'w-2 h-2 rounded-full bg-sky-400' : 'w-2 h-2 rounded-full bg-amber-400';
+            if (label) label.textContent = '☁️ ورود ابری Supabase';
+          }
+        }
+
+        sbClient = createClientFromConfig();
+        if (openBtn && modal) openBtn.addEventListener('click', () => { refreshUi(); modal.classList.remove('hidden'); });
+        if (closeBtn && modal) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+        if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+
+        if (saveCfgBtn) {
+          saveCfgBtn.addEventListener('click', () => {
+            const url = (urlInput?.value || '').trim().replace(/\/+$/, '');
+            const publishableKey = (keyInput?.value || '').trim();
+            if (!url || !publishableKey) {
+              showAuthMsg('لطفاً هم Project URL و هم Publishable Key را وارد کنید.', true);
+              return;
+            }
+            localStorage.setItem('tp_supabase_config', JSON.stringify({ url, publishableKey }));
+            TP_SUPABASE_CONFIG.url = url;
+            TP_SUPABASE_CONFIG.publishableKey = publishableKey;
+            TP_SUPABASE_CONFIG.edgeProxyUrl = `${url}/functions/v1/ai-proxy`;
+            sbClient = createClientFromConfig();
+            if (cfgDetails) cfgDetails.open = false;
+            showAuthMsg('تنظیمات Supabase ذخیره شد! حالا می‌توانید ورود یا ثبت‌نام کنید.', false);
+            refreshUi();
+          });
+        }
+
+        const setMode = (m) => {
+          authMode = m;
+          if (nameWrap) nameWrap.classList.toggle('hidden', m !== 'signup');
+          if (submitBtn) submitBtn.textContent = m === 'signup' ? 'ساخت حساب ابری جدید' : 'ورود به حساب ابری';
+          if (tabIn && tabUp) {
+            tabIn.className = m === 'signin' ? 'py-1.5 rounded-lg font-semibold bg-[#d97757]/20 text-[#f3ae96] border border-[#d97757]/35' : 'py-1.5 rounded-lg font-semibold text-[#9b9990] hover:text-white';
+            tabUp.className = m === 'signup' ? 'py-1.5 rounded-lg font-semibold bg-[#d97757]/20 text-[#f3ae96] border border-[#d97757]/35' : 'py-1.5 rounded-lg font-semibold text-[#9b9990] hover:text-white';
+          }
+          if (msgBox) msgBox.classList.add('hidden');
+        };
+        if (tabIn) tabIn.addEventListener('click', () => setMode('signin'));
+        if (tabUp) tabUp.addEventListener('click', () => setMode('signup'));
+
+        if (submitBtn) {
+          submitBtn.addEventListener('click', async () => {
+            if (!sbClient) {
+              if (cfgDetails) cfgDetails.open = true;
+              showAuthMsg('ابتدا Publishable Key پروژه tokenpool را در بخش تنظیمات بالا وارد و ذخیره کنید.', true);
+              return;
+            }
+            const email = (document.getElementById('sbEmailInput')?.value || '').trim();
+            const password = document.getElementById('sbPasswordInput')?.value || '';
+            const fullName = (document.getElementById('sbFullNameInput')?.value || '').trim();
+            if (!email || password.length < 6) {
+              showAuthMsg('ایمیل معتبر و رمز عبور حداقل ۶ کاراکتری وارد کنید.', true);
+              return;
+            }
+            submitBtn.disabled = true;
+            try {
+              if (authMode === 'signup') {
+                const { data, error } = await sbClient.auth.signUp({
+                  email, password,
+                  options: { data: { full_name: fullName || email.split('@')[0] } }
+                });
+                if (error) throw error;
+                sbSession = data.session;
+                await refreshUi();
+                showAuthMsg('حساب ابری شما ساخته شد و متصل شدید!', false);
+              } else {
+                const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                sbSession = data.session;
+                await refreshUi();
+                showAuthMsg('با موفقیت به حساب ابری متصل شدید.', false);
+              }
+            } catch (err) {
+              showAuthMsg(err.message || 'خطا در احراز هویت Supabase', true);
+            } finally {
+              submitBtn.disabled = false;
+            }
+          });
+        }
+
+        if (outBtn) {
+          outBtn.addEventListener('click', async () => {
+            if (sbClient) await sbClient.auth.signOut();
+            sbSession = null;
+            await refreshUi();
+          });
+        }
+
+        if (sbClient) {
+          sbClient.auth.getSession().then(({ data }) => {
+            sbSession = data?.session || null;
+            refreshUi();
+          }).catch(() => {});
+        } else {
+          refreshUi();
+        }
+      })();
+
+
       // Read-only test & benchmark export hook (v15.28)
       window.__TP_V15_28__ = {
         version: TP_APP_VERSION,
