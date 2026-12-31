@@ -634,6 +634,38 @@
       word-break: break-word;
       opacity: 0.92;
     }
+
+    .user-opt-prompt-details {
+      margin-top: 7px;
+      font-size: 11px;
+      color: #a8a59b;
+    }
+    .user-opt-prompt-details summary {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.09);
+      border: 1px solid rgba(52, 211, 153, 0.24);
+      color: #6ee7b7;
+      font-size: 10.5px;
+      font-weight: 600;
+      list-style: none;
+      user-select: none;
+    }
+    .user-opt-prompt-details summary::-webkit-details-marker { display: none; }
+    .user-opt-prompt-details .opt-body {
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #d6d3c8;
+      white-space: pre-wrap;
+      line-height: 1.65;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -880,6 +912,10 @@
             <label class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-2 cursor-pointer hover:border-white/20 transition">
               <span class="text-[#d6d3c8]">هرس بلوک کدهای قدیمی</span>
               <input id="shieldToggleBlockPrune" type="checkbox" class="accent-emerald-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-2 cursor-pointer hover:border-white/20 transition" title="پرامپت مبهم یا محاوره‌ای کاربر را در همان تماس روتر به پرامپت دقیق و بهینه تبدیل می‌کند (بدون تأخیر اضافه)">
+              <span class="text-[#d6d3c8]">✨ بهینه‌ساز پرامپت در مسیر</span>
+              <input id="shieldTogglePromptOpt" type="checkbox" class="accent-emerald-400 w-4 h-4" />
             </label>
             <div class="flex items-center justify-between gap-2 rounded-xl bg-[#121210] border border-white/10 px-3 py-1.5">
               <span class="text-[#9b9990] shrink-0">طول پاسخ:</span>
@@ -1790,9 +1826,9 @@
       }
 
       const DEFAULT_TIERS = {
-        1: 'minimax-m4',
-        2: 'glm-5.4',
-        3: 'gpt-6.1-terra',
+        1: 'gpt-6-luna',
+        2: 'deepseek-v4.1-flash',
+        3: 'qwen3.7-plus',
         4: 'gemini-helium',
         5: 'gpt-6.2-sol'
       };
@@ -1839,8 +1875,8 @@
           name: 'اتوپایلوت دانشجویی Early Access (بودجه ۳ میلیون / ۵ نفر)',
           defaultRole: 'دانشجو (Early Access)',
           defaultTeam: 'پایلوت دانشجویی',
-          desc: 'چیدمان ۵ سطحی بدون کلاد: سطح ۱ MiniMax M4، سطح ۲ GLM 5.4، سطح ۳ GPT-6.1 Terra، سطح ۴ Gemini Helium و سطح ۵ GPT-6.2 Sol + خوانش یک‌باره با Gemini Helium و مسیریاب معنایی خودکار.',
-          tiers: { 1: 'minimax-m4', 2: 'glm-5.4', 3: 'gpt-6.1-terra', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
+          desc: 'چیدمان ۵ سطحی اقتصادی و بدون کلاد: سطح ۱ GPT-6 Luna، سطح ۲ DeepSeek V4.1 Flash، سطح ۳ Qwen 3.7 Plus، سطح ۴ Gemini Helium و سطح ۵ GPT-6.2 Sol + خوانش یک‌باره با Gemini Helium و مسیریاب معنایی خودکار.',
+          tiers: { 1: 'gpt-6-luna', 2: 'deepseek-v4.1-flash', 3: 'qwen3.7-plus', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
           efforts: { 1: 'none', 2: 'none', 3: 'none', 4: 'none', 5: 'low' },
           allowedTiers: [1, 2, 3, 4],
           maxThinking: 'medium',
@@ -1855,8 +1891,8 @@
           name: 'برنامه‌نویس و فنی',
           defaultRole: 'توسعه‌دهنده نرم‌افزار',
           defaultTeam: 'فنی و مهندسی',
-          desc: 'چیدمان ۵ سطحی فنی و مهندسی بدون کلاد: از MiniMax M4 و GLM 5.4 تا GPT-6.1 Terra، Gemini Helium و GPT-6.2 Sol.',
-          tiers: { 1: 'minimax-m4', 2: 'glm-5.4', 3: 'gpt-6.1-terra', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
+          desc: 'چیدمان ۵ سطحی فنی و مهندسی بدون کلاد: از GPT-6 Luna و DeepSeek V4.1 Flash تا Qwen 3.7 Plus، Gemini Helium و GPT-6.2 Sol.',
+          tiers: { 1: 'gpt-6-luna', 2: 'deepseek-v4.1-flash', 3: 'qwen3.7-plus', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
           efforts: { 1: 'none', 2: 'none', 3: 'none', 4: 'low', 5: 'medium' },
           allowedTiers: [1, 2, 3, 4, 5],
           maxThinking: 'high',
@@ -1872,7 +1908,7 @@
           defaultRole: 'دانشجو',
           defaultTeam: 'آموزشی',
           desc: 'حداکثر صرفه‌جویی اقتصادی برای ریاضی، فیزیک، جزوه‌های ۱M توکنی و نمودارهای دقیق درسی.',
-          tiers: { 1: 'gpt-6-luna', 2: 'deepseek-v4.1-flash', 3: 'qwen3.7-plus', 4: 'gpt-6.1-terra', 5: 'gpt-6.2-sol' },
+          tiers: { 1: 'gpt-6-luna', 2: 'deepseek-v4.1-flash', 3: 'qwen3.7-plus', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
           efforts: { 1: 'none', 2: 'none', 3: 'none', 4: 'low', 5: 'medium' },
           allowedTiers: [1, 2, 3, 4],
           maxThinking: 'medium',
@@ -1887,8 +1923,8 @@
           name: 'فروش، مارکتینگ و پشتیبانی',
           defaultRole: 'کارشناس فروش و محتوا',
           defaultTeam: 'فروش و بازاریابی',
-          desc: 'چیدمان سریع و اقتصادی فروش و محتوا بدون کلاد: MiniMax M4، GLM 5.4، GPT-6.1 Terra و Gemini Helium.',
-          tiers: { 1: 'minimax-m4', 2: 'glm-5.4', 3: 'gpt-6.1-terra', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
+          desc: 'چیدمان سریع و اقتصادی فروش و محتوا بدون کلاد: GPT-6 Luna، DeepSeek V4.1 Flash، Qwen 3.7 Plus و Gemini Helium.',
+          tiers: { 1: 'gpt-6-luna', 2: 'deepseek-v4.1-flash', 3: 'qwen3.7-plus', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
           efforts: { 1: 'none', 2: 'none', 3: 'none', 4: 'none', 5: 'low' },
           allowedTiers: [1, 2, 3, 4],
           maxThinking: 'low',
@@ -1904,7 +1940,7 @@
           defaultRole: 'مدرس / استاد',
           defaultTeam: 'آموزش و پژوهش',
           desc: 'لحن شفاف فارسی، طرح درس چندرسانه‌ای با Gemini 3.8 Flash، نمودار دقیق و جزوه‌نویسی استاندارد.',
-          tiers: { 1: 'minimax-m4', 2: 'glm-5.4', 3: 'gpt-6.1-terra', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
+          tiers: { 1: 'gpt-6-luna', 2: 'deepseek-v4.1-flash', 3: 'qwen3.7-plus', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
           efforts: { 1: 'none', 2: 'none', 3: 'none', 4: 'low', 5: 'low' },
           allowedTiers: [1, 2, 3, 4, 5],
           maxThinking: 'medium',
@@ -1919,8 +1955,8 @@
           name: 'تحلیل‌گر و پژوهشگر اسناد',
           defaultRole: 'پژوهشگر / تحلیل‌گر',
           defaultTeam: 'تحلیل و داده',
-          desc: 'مجهز به مدل‌های ۱M توکنی بدون کلاد (MiniMax M4، GLM 5.4، Gemini Helium) و تحلیل عمیق با GPT-6.2 Sol.',
-          tiers: { 1: 'minimax-m4', 2: 'glm-5.4', 3: 'gpt-6.1-terra', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
+          desc: 'مجهز به چیدمان پلکانی اقتصادی و ۱M توکنی (GPT-6 Luna، DeepSeek V4.1 Flash، Qwen 3.7 Plus، Gemini Helium) و تحلیل عمیق با GPT-6.2 Sol.',
+          tiers: { 1: 'gpt-6-luna', 2: 'deepseek-v4.1-flash', 3: 'qwen3.7-plus', 4: 'gemini-helium', 5: 'gpt-6.2-sol' },
           efforts: { 1: 'none', 2: 'none', 3: 'none', 4: 'none', 5: 'medium' },
           allowedTiers: [1, 2, 3, 4, 5],
           maxThinking: 'high',
@@ -1985,7 +2021,7 @@
         return {
           currentView: 'landing',
           adminSubTab: 'overview',
-          configVersion: 20,
+          configVersion: 22,
           shieldConfig: {
             prefixCacheLayering: true,
             stickyCacheRouting: true,
@@ -1998,7 +2034,8 @@
             budgetSurvival: true,
             budgetSurvivalRatio: 0.80,
             crossThreadLocalCache: true,
-            blockAwarePruning: true
+            blockAwarePruning: true,
+            promptOptimizer: true
           },
           savingsStats: {
             totalSavedUsd: 0,
@@ -2150,6 +2187,17 @@
                   parsed.earlyAccessConfig.visionFallbackModel = 'gemini-3.8-flash';
                 }
                 parsed.configVersion = 20;
+              }
+              if ((parsed.configVersion || 0) < 21) {
+                parsed.tiers = { ...DEFAULT_TIERS };
+                parsed.configVersion = 21;
+              }
+              if ((parsed.configVersion || 0) < 22) {
+                parsed.tiers = { ...DEFAULT_TIERS };
+                if (parsed.shieldConfig && typeof parsed.shieldConfig.promptOptimizer !== 'boolean') {
+                  parsed.shieldConfig.promptOptimizer = true;
+                }
+                parsed.configVersion = 22;
               }
               if (!parsed.shieldConfig) parsed.shieldConfig = createCleanState().shieldConfig;
               if (!parsed.savingsStats) parsed.savingsStats = createCleanState().savingsStats;
@@ -3594,7 +3642,8 @@
           budgetSurvival: true,
           budgetSurvivalRatio: 0.80,
           crossThreadLocalCache: true,
-          blockAwarePruning: true
+          blockAwarePruning: true,
+            promptOptimizer: true
         };
         return { ...defaults, ...(state.shieldConfig || {}) };
       }
@@ -4158,7 +4207,7 @@
       }
 
       // ==================== 2-LAYER HYBRID SEMANTIC LLM + FALLBACK AUTO-ROUTER ====================
-      async function routePromptHybrid({ text, hasMediaFile, forceUpgrade, user, isLive, thread }) {
+      async function routePromptHybrid({ text, hasMediaFile, forceUpgrade, user, isLive, thread, hasReplyQuote = false }) {
         const effCfg = getEffectiveTiersForUser(user);
         const tiers = effCfg.tiers;
         const efforts = effCfg.efforts;
@@ -4216,6 +4265,15 @@
           const recentMsgs = (thread && Array.isArray(thread.messages))
             ? thread.messages.slice(-4, -1).map(m => `${m.role === 'user' ? 'کاربر' : 'دستیار'}: ${String(m.text || '').replace(/\s+/g, ' ').slice(0, 140)}`).join('\n')
             : '';
+          const shieldCfgForRouter = getShieldConfig();
+          const isTrivialGreeting = /^(سلام|درود|خوبی|ممنون|مرسی|تشکر|باشه|اوکی|ok|hi|hello|thanks)[!؟.\s]*$/i.test(trimmed);
+          const wantsOptimize = Boolean(
+            shieldCfgForRouter.promptOptimizer !== false &&
+            !hasReplyQuote &&
+            !isTrivialGreeting &&
+            trimmed.length >= 10 &&
+            trimmed.length <= 850
+          );
           const routerSystem = [
             'تو موتور مسیریاب هوشمند و تشخیص خودکار تسک پروژه‌ای (Auto-Task Semantic Router) هستی. هم پیام کاربر و هم گزیده محتوای فایل‌های خوانده‌شده را بررسی کن و ارزان‌ترین سطح کافی را برگردان:',
             '- tier 1 (فوق‌اقتصادی · isProjectTask=false): احوالپرسی، تعریف کوتاه، ترجمه ساده، حساب‌وکتاب عددی ساده، یا پرسش تک‌خطی و سرراست از متن فایل.',
@@ -4223,8 +4281,13 @@
             '- tier 3 (علمی و کد پیشرفته · isProjectTask=false): ریاضی/فیزیک سنگین و چندمرحله‌ای (اثبات، معادله دیفرانسیل، انتگرال چندگانه، لاپلاس/فوریه)، دیباگ کد پیچیده یا الگوریتم.',
             '- tier 4 (پروژه و خروجی تحویلی · isProjectTask=true): زمانی که کاربر (یا دستورالعمل داخل فایل آپلودشده هنگام درخواست انجام کل کار) خروجی پروژه‌ای می‌خواهد؛ مثل گزارش کامل آزمایشگاه، فایل اکسل فرمول‌دار، نمودار + تحلیل کامل، فایل PDF/وورد/ZIP تحویلی، یا حل کامل و تمیز کل یک پروژه/سری تمرین.',
             'قانون طلایی: اگر فقط یک سوال عادی از روی PDF پرسیده شده، هرگز سطح ۴ نده (سطح ۱ یا ۲ بده). ولی اگر خود فایل یک پروژه/آزمایش با خروجی اکسل/نمودار/گزارش است و کاربر گفته «انجامش بده / کامل کن»، حتماً tier:4 و isProjectTask:true بده.',
-            'فقط JSON خالص با ارقام انگلیسی برگردان: {"tier":1|2|3|4,"isProjectTask":true|false,"reason":"دلیل کوتاه فارسی ۳ تا ۵ کلمه"}'
-          ].join('\n');
+            wantsOptimize
+              ? 'بهینه‌سازی پرامپت در مسیر (optimizedPrompt): اگر پیام کاربر مبهم، محاوره‌ای یا بدون ساختار خروجی است، آن را به یک پرامپت فارسی شفاف، دقیق و کوتاه بازنویسی کن که (۱) تمام اعداد، فرمول‌ها، کدها و هدف کاربر را دقیق حفظ کند، (۲) قالب خروجی مناسب (گام‌به‌گام با LaTeX، کد اجرایی کوتاه، یا جدول/بولت) را مشخص کند، و (۳) قید «مستقیم، دقیق و بدون مقدمه‌چینی اضافه پاسخ بده» را اضافه کند تا خروجی هم باکیفیت‌تر و هم کم‌هزینه‌تر شود. اگر پیام فقط احوالپرسی، خیلی ساده یا از قبل کاملاً ساختارمند است، optimizedPrompt را رشته خالی "" برگردان.'
+              : '',
+            wantsOptimize
+              ? 'فقط JSON خالص با ارقام انگلیسی برگردان: {"tier":1|2|3|4,"isProjectTask":true|false,"reason":"دلیل کوتاه ۳ تا ۵ کلمه","optimizedPrompt":"پرامپت بهینه‌شده یا رشته خالی"}'
+              : 'فقط JSON خالص با ارقام انگلیسی برگردان: {"tier":1|2|3|4,"isProjectTask":true|false,"reason":"دلیل کوتاه فارسی ۳ تا ۵ کلمه"}'
+          ].filter(Boolean).join('\n');
           const routerUser = `${filesSummary}${fileExcerpt}${recentMsgs ? '\nزمینه پیام‌های قبل:\n' + recentMsgs : ''}\n\nپیام فعلی کاربر:\n${trimmed.slice(0, 900)}`;
 
           for (const rModel of routerCandidates) {
@@ -4232,7 +4295,7 @@
               const rPayload = {
                 model: rModel,
                 temperature: 0,
-                max_tokens: 100,
+                max_tokens: wantsOptimize ? 260 : 100,
                 messages: [
                   { role: 'system', content: routerSystem },
                   { role: 'user', content: routerUser }
@@ -4246,13 +4309,17 @@
               let aiTier = 0;
               let isProjectTask = false;
               let aiReason = '';
-              const jsonMatch = rawReply.match(/\{[\s\S]*?\}/);
+              let aiOptimizedPrompt = '';
+              const jsonMatch = rawReply.match(/\{[\s\S]*\}/);
               if (jsonMatch) {
                 try {
                   const parsed = JSON.parse(jsonMatch[0]);
                   aiTier = Number(parsed.tier);
                   isProjectTask = Boolean(parsed.isProjectTask) || aiTier === 4;
                   aiReason = String(parsed.reason || '').trim().slice(0, 60);
+                  if (wantsOptimize && typeof parsed.optimizedPrompt === 'string') {
+                    aiOptimizedPrompt = parsed.optimizedPrompt.trim().slice(0, 1200);
+                  }
                 } catch (_) {}
               }
               if (![1, 2, 3, 4].includes(aiTier)) {
@@ -4262,6 +4329,10 @@
                   isProjectTask = /"isProjectTask"\s*:\s*true/i.test(rawReply) || aiTier === 4;
                   const rMatch = rawReply.match(/"reason"\s*:\s*"([^"]{2,60})/);
                   if (rMatch) aiReason = rMatch[1].trim();
+                  if (wantsOptimize) {
+                    const oMatch = rawReply.match(/"optimizedPrompt"\s*:\s*"([^"]{12,1200})/);
+                    if (oMatch) aiOptimizedPrompt = oMatch[1].replace(/\\n/g, '\n').trim();
+                  }
                 }
               }
               if (![1, 2, 3, 4].includes(aiTier)) continue;
@@ -4292,6 +4363,10 @@
               });
               const outRoute = finalize(aiTier, efforts[aiTier] || 'none', `${isProjectTask ? '⚡' : '🧠'} ${aiReason} (${rModel})`, true);
               outRoute.isProjectTask = isProjectTask;
+              if (aiOptimizedPrompt && aiOptimizedPrompt.length >= 12 && aiOptimizedPrompt !== trimmed) {
+                outRoute.optimizedPrompt = aiOptimizedPrompt;
+                outRoute.optimizedBy = rModel;
+              }
               return outRoute;
             } catch (e) {}
           }
@@ -5330,6 +5405,7 @@ ${chartsHtml}
         setChk('shieldToggleSurvival', shield.budgetSurvival);
         setChk('shieldToggleLocalCache', shield.crossThreadLocalCache);
         setChk('shieldToggleBlockPrune', shield.blockAwarePruning);
+        setChk('shieldTogglePromptOpt', shield.promptOptimizer !== false);
         const avSel = document.getElementById('adminVerbositySelect');
         if (avSel) avSel.value = shield.verbosityMode || 'balanced';
       }
@@ -5832,6 +5908,7 @@ ${chartsHtml}
                   ` : ''}
                   ${attHtml}
                   <div class="msg-content">${renderMarkdown(msg.text)}</div>
+
                 </div>
                 ${!isSending ? `
                 <div class="mt-1 px-1 flex items-center gap-1 opacity-75 group-hover:opacity-100 transition">
@@ -6391,7 +6468,8 @@ ${chartsHtml}
               forceUpgrade,
               user,
               isLive,
-              thread
+              thread,
+              hasReplyQuote: Boolean(currentReplyQuote)
             });
           } else if (selVal.startsWith('tier:')) {
             const rawT = Number(selVal.split(':')[1]) || 2;
@@ -6432,6 +6510,32 @@ ${chartsHtml}
               route = stickyRes.route;
               stats.stickyCacheHits += 1;
               shieldTags.push('چسبندگی کش');
+            }
+          }
+
+          // V15.21 In-Flight Prompt Optimizer: apply AI-optimized prompt (from router) or local polisher fallback
+          if (!reuseUserMsg && !currentReplyQuote && shield.promptOptimizer !== false) {
+            let optPrompt = (route && route.optimizedPrompt) ? String(route.optimizedPrompt).trim() : '';
+            if (!optPrompt && !isLive) {
+              optPrompt = optimizePromptLocally(displayText, route?.tier || 2);
+            }
+            if (optPrompt && optPrompt !== displayText) {
+              if (typeof apiContent === 'string') {
+                apiContent = apiContent.startsWith(displayText)
+                  ? optPrompt + apiContent.slice(displayText.length)
+                  : optPrompt;
+              } else if (Array.isArray(apiContent) && apiContent[0] && apiContent[0].type === 'text') {
+                const origTxt = String(apiContent[0].text || '');
+                apiContent[0] = {
+                  ...apiContent[0],
+                  text: origTxt.startsWith(displayText) ? optPrompt + origTxt.slice(displayText.length) : optPrompt
+                };
+              }
+              const lastUMsg = thread.messages[thread.messages.length - 1];
+              if (lastUMsg && lastUMsg.role === 'user') {
+                lastUMsg.optimizedPrompt = optPrompt;
+                lastUMsg.apiContent = apiContent;
+              }
             }
           }
 
@@ -8034,6 +8138,7 @@ ${chartsHtml}
         bindShieldToggle('shieldToggleSurvival', 'budgetSurvival', 'حالت بقای بودجه ۸۰٪');
         bindShieldToggle('shieldToggleLocalCache', 'crossThreadLocalCache', 'کش محلی میان‌چتی');
         bindShieldToggle('shieldToggleBlockPrune', 'blockAwarePruning', 'هرس بلوک کدهای قدیمی');
+        bindShieldToggle('shieldTogglePromptOpt', 'promptOptimizer', 'بهینه‌ساز خودکار پرامپت در مسیر');
 
         const adminVerb = document.getElementById('adminVerbositySelect');
         if (adminVerb) {
@@ -8067,6 +8172,28 @@ ${chartsHtml}
           manualCompactBtn.addEventListener('click', () => manualCompactActiveThread());
         }
       })();
+
+      // ==================== V15.21 IN-FLIGHT PROMPT OPTIMIZER (LOCAL FALLBACK) ====================
+      function optimizePromptLocally(rawText, tierNum) {
+        const t = String(rawText || '').trim();
+        if (t.length < 10 || t.length > 850) return '';
+        if (/^(سلام|درود|خوبی|ممنون|مرسی|تشکر|باشه|اوکی|ok|hi|hello|thanks)[!؟.\s]*$/i.test(t)) return '';
+        const cleaned = t
+          .replace(/\s+/g, ' ')
+          .replace(/میخوام/g, 'می‌خواهم')
+          .replace(/میتونی/g, 'می‌توانی')
+          .replace(/یه جوری|یجوری/g, 'به صورت شفاف و ساختاریافته')
+          .replace(/برام/g, 'برای من')
+          .trim();
+        const isMath = /انتگرال|مشتق|معادله|اثبات|قضیه|ماتریس|فرمول|فیزیک|حد|ریاضی|احتمال|آمار/i.test(cleaned);
+        const isCode = /کد|پایتون|جاوا|اکسل|الگوریتم|باگ|خطا|اسکریپت|python|js|sql|c\+\+/i.test(cleaned);
+        const formatRule = isMath
+          ? 'حل را گام‌به‌گام، دقیق، با فرمول‌های LaTeX خوانا و بدون مقدمه‌چینی اضافه ارائه بده.'
+          : (isCode
+            ? 'کد تمیز، کوتاه و قابل اجرا همراه با توضیح مختصر نکات کلیدی و بدون حاشیه‌گویی بنویس.'
+            : 'پاسخ را مستقیم، ساختاریافته (بولت یا جدول کوتاه در صورت نیاز) و بدون مقدمه‌چینی اضافه بنویس.');
+        return `${cleaned}\n\n[قید کیفیت و بهینه‌سازی خروجی: ${formatRule}]`;
+      }
 
       // ==================== V15.19 QUOTE-REPLY ENGINE (HIGHLIGHT & 1-CLICK BLOCK REPLY) ====================
       let activeReplyQuote = null;
