@@ -161,10 +161,11 @@
     try {
       const res = await fetch(proxyUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${bearerToken}`
-        },
+        headers: Object.assign(
+          { 'Content-Type': 'application/json', 'Authorization': `Bearer ${bearerToken}` },
+          (typeof window !== 'undefined' && window.TokenPoolCloudSession && window.TokenPoolCloudSession.getAnonKey && window.TokenPoolCloudSession.getAnonKey())
+            ? { 'apikey': window.TokenPoolCloudSession.getAnonKey() } : {}
+        ),
         body: JSON.stringify({
           __action: 'ocr_cache_get',
           file_sha256: fileSha256,
@@ -196,10 +197,11 @@
     try {
       const res = await fetch(proxyUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${bearerToken}`
-        },
+        headers: Object.assign(
+          { 'Content-Type': 'application/json', 'Authorization': `Bearer ${bearerToken}` },
+          (typeof window !== 'undefined' && window.TokenPoolCloudSession && window.TokenPoolCloudSession.getAnonKey && window.TokenPoolCloudSession.getAnonKey())
+            ? { 'apikey': window.TokenPoolCloudSession.getAnonKey() } : {}
+        ),
         body: JSON.stringify({
           __action: 'ocr_cache_put',
           file_sha256: fileSha256,

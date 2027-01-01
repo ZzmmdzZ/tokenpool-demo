@@ -105,7 +105,20 @@
     return debugActive;
   }
 
-  function renderOriginalFileViewer(fileObj, options) {
+  async function renderOriginalFileViewer(fileObj, options) {
+    if (fileObj && fileObj.storagePath && !lookupOriginalFile(fileObj) && global.TokenPoolCloudSync && typeof global.TokenPoolCloudSync.getSignedFileUrl === 'function') {
+      const signed = await global.TokenPoolCloudSync.getSignedFileUrl(fileObj.storagePath, 600);
+      if (signed) {
+        registerOriginalFile([fileObj.id, fileObj.fingerprint], {
+          url: signed,
+          dataUrl: fileObj.kind === 'image' ? signed : '',
+          mime: fileObj.mime || '',
+          kind: fileObj.kind || '',
+          name: fileObj.name || '',
+          size: fileObj.size || 0
+        });
+      }
+    }
     const modal = document.getElementById('originalFileViewerModal');
     const titleEl = document.getElementById('origViewerTitle');
     const metaEl = document.getElementById('origViewerMeta');

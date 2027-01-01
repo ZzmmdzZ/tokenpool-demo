@@ -8,7 +8,7 @@
 
   function classifyTaskComplexity(prompt, context = {}) {
     const p = String(prompt || '').trim();
-    if (context.isProjectTask || context.needsDeliverablePack || context.needsDocExport) {
+    if (context.isProjectTask || context.needsDeliverablePack || context.needsDocExport || /(?:\bpdf\b|پی[\s‌]*دی[\s‌]*اف|فایل\s+(?:ورد|word|pdf)|دانلود\s+کنم|خروجی\s+(?:فایل|pdf|ورد))/i.test(p)) {
       return 'deliverable';
     }
     if (context.hasReplyQuote) {
@@ -41,12 +41,12 @@
   function computeTaleTokenBudget({ prompt, requestedMax = 4096, tier = 2, mayThink = false, context = {} }) {
     const complexity = classifyTaskComplexity(prompt, context);
     const baseBudgets = {
-      simple: 650,
-      focused_quote: 850,
-      moderate: 1800,
-      complex: 3200,
-      detailed: 3600,
-      deliverable: 6144
+      simple: 1536,
+      focused_quote: 1800,
+      moderate: 3072,
+      complex: 4096,
+      detailed: 5120,
+      deliverable: 8192
     };
     let budget = baseBudgets[complexity] || 1200;
 

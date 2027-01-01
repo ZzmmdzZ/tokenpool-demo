@@ -471,6 +471,10 @@
       }
       function saveState() {
         if (storageFault) return;
+        if (window.TokenPoolCloudSync && document.body.classList.contains('tp-cloud-prod') && state && state.activeUserId) {
+          const activeTh = getActiveThread(state.activeUserId);
+          if (activeTh) window.TokenPoolCloudSync.scheduleThreadSync(activeTh);
+        }
         if(state.logs.length>2000) state.logs=state.logs.slice(-2000);
         const snapshot=serializeStateForStorage();
         if(!spill) {
@@ -570,11 +574,27 @@
       function toSafeAsciiHeader(val) {
         return String(val || '').replace(/[^\x20-\x7E]/g, '').trim();
       }
+      function isSupabaseProxyUrl(url) {
+        return /\.supabase\.co\/functions\/v1\/ai-proxy/i.test(String(url || ''));
+      }
+      function resolveChatEndpoint(baseUrl) {
+        const clean = normalizeBaseUrl(baseUrl);
+        if (isSupabaseProxyUrl(clean)) return clean;
+        return `${clean}/chat/completions`;
+      }
       function buildHeaders() {
         const headers = { 'Content-Type': 'application/json' };
-        const key = toSafeAsciiHeader(state.apiConfig && state.apiConfig.apiKey);
+        const baseUrl = state.apiConfig && state.apiConfig.baseUrl;
+        const isSbProxy = isSupabaseProxyUrl(baseUrl);
+        let key = toSafeAsciiHeader(state.apiConfig && state.apiConfig.apiKey);
+        if (isSbProxy && window.TokenPoolCloudSession) {
+          const liveJwt = toSafeAsciiHeader(window.TokenPoolCloudSession.getAccessToken && window.TokenPoolCloudSession.getAccessToken());
+          if (liveJwt) key = liveJwt;
+          const anonKey = toSafeAsciiHeader(window.TokenPoolCloudSession.getAnonKey && window.TokenPoolCloudSession.getAnonKey());
+          if (anonKey) headers['apikey'] = anonKey;
+        }
         if (key) {
-          if(!validLiveEndpoint(state.apiConfig.baseUrl) || (poolSessionToken && key===poolSessionToken && normalizeBaseUrl(state.apiConfig.baseUrl)!==SECURE_PROXY_BASE))
+          if(!validLiveEndpoint(baseUrl) || (poolSessionToken && key===poolSessionToken && normalizeBaseUrl(baseUrl)!==SECURE_PROXY_BASE))
             throw Error('کد ورود استخر فقط برای سرور اصلی قابل استفاده است. برای سرویس دیگر کلید مستقل وارد کنید.');
           headers['Authorization'] = `Bearer ${key}`;
           if(state.apiConfig.provider==='cf_proxy') headers['X-Pool-User'] = key;
@@ -710,7 +730,7 @@
       }
 
       async function callChatCompletionsSafe(payload, timeoutMs = 120000) {
-        const endpoint = `${normalizeBaseUrl(state.apiConfig.baseUrl)}/chat/completions`;
+        const endpoint = resolveChatEndpoint(state.apiConfig.baseUrl);
         const doFetch = async (bodyObj) => {
           checkCancel();
           const signal=activeAbortController?.signal;
@@ -959,7 +979,7 @@
       }
 
       async function callChatCompletionsStream(payload, { timeoutMs = 240000, idleTimeoutMs = 120000, signal = null, onDelta = null } = {}) {
-        const endpoint = `${normalizeBaseUrl(state.apiConfig.baseUrl)}/chat/completions`;
+        const endpoint = resolveChatEndpoint(state.apiConfig.baseUrl);
         const doStreamFetch = async (bodyObj) => {
           const ctrl = new AbortController();
           const stateFlags = { timedOut: false, reasoningRunaway: false, externalAborted: Boolean(signal && signal.aborted) };
@@ -1972,6 +1992,9 @@
               pages.set(pgNum, rec);
               rememberPage(ocrKeyV28(user, att, pgNum), rec);
             }
+            for (let pi = pending.length - 1; pi >= 0; pi--) {
+              if (pages.has(pending[pi].page)) pending.splice(pi, 1);
+            }
           } catch {}
         }
         const remainingPending = pending.filter(img => !pages.has(img.page));
@@ -2058,7 +2081,7 @@
         if (!chunks.length) throw Error('متن فایل خالی است.');
         const f={id:existing?.id||att.id,name:att.name,size:att.size,kind:att.kind,readerVersion:23,
           fingerprint:att.fingerprint||null,pageCount:att.pageCount,pageRange:existing?.pageRange||'',
-          folderId:existing?.folderId||'',
+          folderId:existing?.folderId||'',storagePath:att.storagePath||existing?.storagePath||null,
           rawText:(att.kind==='text' && typeof att.textContent==='string' && att.textContent.length<=180000)?att.textContent:(existing?.rawText||undefined),
           previewDataUrl:(att.kind==='image' && att.images && att.images[0] && att.images[0].dataUrl && att.images[0].dataUrl.length<=260000)?att.images[0].dataUrl:(existing?.previewDataUrl||undefined),
           ingestedBy:model || 'خوانش محلی',chunks,incomplete,enabled:true};
@@ -2612,21 +2635,43 @@
           return result;
         }
         let p={...payload}, r=await attempt(p,reviewMode?'review':'chat');
-        const empty=!r.text?.trim() || r.reasoningRunaway;
-        const transient=[429,503].includes(r.res.status) && !/درخواست‌ها بیش|rate limit/i.test(r.data?.error?.message||'');
-        if(!r.aborted && !r.interrupted && remaining>=128 && (transient || (r.res.ok && empty && !['content_filter','blocked','error'].includes(r.finishReason)))) {
-          const tiers=getEffectiveTiersForUser(user).tiers;
-          const alternatives=getUserAllowedTiers(user).filter(t=>t<=Math.min(route.tier||3,3) && tiers[t]!==p.model)
-            .sort((a,b)=>b-a);
-          const t=alternatives.find(t=>getModelPriceInfo(tiers[t]).outPrice<=getModelPriceInfo(p.model).outPrice);
-          if(t) {
-            updateLiveTaskStep(2,'active','بازیابی با مدل جایگزین',tiers[t]);
-            p={...p,model:tiers[t],max_tokens:Math.min(remaining,p.max_tokens)};
-            delete p.reasoning_effort;
-            const spec=resolveModelReasoningEffort(p.model,'none');
-            if(spec.send) p.reasoning_effort=spec.value;
-            Object.assign(route,{model:p.model,tier:t,effort:'none',reason:'بازیابی پاسخ با مدل مجاز'});
-            r=await attempt(p,'recovery');
+        const isEmptyOut = (resObj) => !resObj?.text?.trim() || Boolean(resObj?.reasoningRunaway);
+        const isTransientErr = (resObj) => [429,500,502,503,504].includes(resObj?.res?.status) && !/درخواست‌ها بیش|rate limit/i.test(resObj?.data?.error?.message||'');
+        const canRecover = (resObj) => !resObj.aborted && !resObj.interrupted && (isTransientErr(resObj) || (resObj.res.ok && isEmptyOut(resObj) && !['content_filter','blocked'].includes(resObj.finishReason)));
+
+        if (canRecover(r)) {
+          const tiers = getEffectiveTiersForUser(user).tiers;
+          const allowed = getUserAllowedTiers(user).filter(t => tiers[t]);
+          const triedModels = new Set([p.model]);
+
+          // Stage 1: If reasoning starved the output, retry same model with explicit reasoning_effort='none' & generous 4096 cap
+          if (r.res.ok && isEmptyOut(r)) {
+            const specNone = resolveModelReasoningEffort(p.model, 'none');
+            const pRetry1 = { ...p, max_tokens: Math.max(4096, p.max_tokens || 4096) };
+            delete pRetry1.reasoning_effort;
+            if (specNone.send) pRetry1.reasoning_effort = specNone.value;
+            updateLiveTaskStep(2, 'active', 'تکمیل خودکار پاسخ', p.model);
+            Object.assign(route, { effort: 'none', reason: 'بازیابی خودکار (مرحله ۱: بدون تفکر)' });
+            r = await attempt(pRetry1, 'recovery');
+            p = pRetry1;
+          }
+
+          // Stage 2: If STILL empty or transient failure, escalate automatically to next reliable allowed model (qwen3.7-plus / deepseek-v4.1-flash / etc.)
+          if (canRecover(r)) {
+            const preferredOrder = [3, 2, 4, 1, 5].filter(t => allowed.includes(t) && !triedModels.has(tiers[t]));
+            const nextT = preferredOrder[0];
+            if (nextT) {
+              const fbModel = tiers[nextT];
+              triedModels.add(fbModel);
+              const specNone = resolveModelReasoningEffort(fbModel, 'none');
+              const pRetry2 = { ...p, model: fbModel, max_tokens: Math.max(4096, p.max_tokens || 4096) };
+              delete pRetry2.reasoning_effort;
+              if (specNone.send) pRetry2.reasoning_effort = specNone.value;
+              updateLiveTaskStep(2, 'active', 'تکمیل خودکار با مدل جایگزین', fbModel);
+              Object.assign(route, { model: fbModel, tier: nextT, effort: 'none', reason: 'بازیابی خودکار (مرحله ۲: مدل جایگزین مطمئن)' });
+              r = await attempt(pRetry2, 'recovery');
+              p = pRetry2;
+            }
           }
         }
         if(!r.res.ok) throw Error('خطای API ('+r.res.status+') '+String(r.data?.error?.message||r.data?.message||'ارتباط ناموفق').slice(0,360));
@@ -3179,6 +3224,9 @@
                     size: file.size
                   });
                 }
+                if (window.TokenPoolCloudSync) {
+                  image.storagePath = await window.TokenPoolCloudSync.uploadOriginalFile(file, image.fingerprint || image.id);
+                }
                 attachedFiles.push(image);
               } else if (isPdf) {
                 showToast(`در حال آماده‌سازی «${file.name}»...`, 'info');
@@ -3191,6 +3239,9 @@
                     name: file.name,
                     size: file.size
                   });
+                }
+                if (window.TokenPoolCloudSync) {
+                  pdfAtt.storagePath = await window.TokenPoolCloudSync.uploadOriginalFile(file, pdfAtt.fingerprint || pdfAtt.id);
                 }
                 attachedFiles.push(pdfAtt);
                 showToast(`فایل «${file.name}» آماده شد.`, 'success');
@@ -3207,6 +3258,9 @@
                     size: file.size
                   });
                 }
+                if (window.TokenPoolCloudSync) {
+                  xlAtt.storagePath = await window.TokenPoolCloudSync.uploadOriginalFile(file, xlAtt.fingerprint || xlAtt.id);
+                }
                 attachedFiles.push(xlAtt);
                 showToast(`فایل «${file.name}» آماده شد.`, 'success');
               } else {
@@ -3221,6 +3275,9 @@
                     name: file.name,
                     size: file.size
                   });
+                }
+                if (window.TokenPoolCloudSync) {
+                  txtAtt.storagePath = await window.TokenPoolCloudSync.uploadOriginalFile(file, txtAtt.fingerprint || txtAtt.id);
                 }
                 attachedFiles.push(txtAtt);
               }
@@ -3812,6 +3869,37 @@ ${chartsHtml}
       async function fetchAvalaiLiveCredit(silent = false) {
         const key = (state.apiConfig.apiKey || '').trim();
         const base = normalizeBaseUrl(state.apiConfig.baseUrl);
+        if (isSupabaseProxyUrl(base) && window.TokenPoolCloudSession && window.TokenPoolCloudSession.getAccessToken()) {
+          try {
+            const res = await fetch(base, {
+              method: 'POST',
+              headers: buildHeaders(),
+              body: JSON.stringify({ __action: 'avalai_credit' })
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(payload?.error || `HTTP ${res.status}`);
+            const data = payload.avalai || {};
+            state.liveCredit = {
+              remaining_irt: Number(data.remaining_irt || 0),
+              remaining_unit: Number(data.remaining_unit || 0),
+              total_unit: Number(data.total_unit || 0),
+              exchange_rate: Number(data.exchange_rate || state.usdToToman || 301200),
+              account_tier: data.account_tier,
+              credit_sources: data.credit_sources || { grants: [], packages: [] },
+              total_logged_usd: Number(payload.total_logged_usd || 0),
+              updatedAt: nowTimeFa()
+            };
+            if (state.liveCredit.exchange_rate > 0) state.usdToToman = state.liveCredit.exchange_rate;
+            saveState();
+            renderLiveBalanceCard();
+            renderAdminOverviewStats();
+            if (!silent) showToast('موجودی واقعی AvalAI از سرور دریافت شد.', 'success');
+            return state.liveCredit;
+          } catch (err) {
+            if (!silent) showToast(`خطا در خواندن موجودی زنده: ${err.message}`, 'error');
+            return null;
+          }
+        }
         const isDirectAvalaiKey = /^aa-/i.test(key) && key!==poolSessionToken && base==='https://api.avalai.ir/v1';
         if (!key || !isDirectAvalaiKey) {
           if (!silent) showToast('خواندن خودکار موجودی زنده برای کلیدهای AvalAI فعال است.', 'info');
@@ -4035,8 +4123,29 @@ ${chartsHtml}
         };
         sessionAdminUnlocked = isAdmin;
         document.body.classList.add('tp-cloud-prod');
+        const baseUrlEl = document.getElementById('baseUrlInput');
+        if (baseUrlEl) baseUrlEl.value = state.apiConfig.baseUrl;
         saveState();
         showView('chat');
+        if (window.TokenPoolCloudSync) {
+          Promise.all([
+            window.TokenPoolCloudSync.loadThreadsFromServer(),
+            window.TokenPoolCloudSync.loadPoolSettings()
+          ]).then(([cloudThreads, poolCfg]) => {
+            if (poolCfg) {
+              if (poolCfg.tiers_json) state.tiers = { ...DEFAULT_TIERS, ...poolCfg.tiers_json };
+              if (poolCfg.tier_efforts_json) state.tierEfforts = { ...DEFAULT_TIER_EFFORTS, ...poolCfg.tier_efforts_json };
+              if (poolCfg.usd_to_toman > 0) state.usdToToman = Number(poolCfg.usd_to_toman);
+            }
+            if (Array.isArray(cloudThreads) && cloudThreads.length) {
+              state.threadsByUser[cloudUser.id] = cloudThreads;
+              state.activeThreadByUser[cloudUser.id] = cloudThreads[0].id;
+            }
+            saveState();
+            if (state.currentView === 'chat') renderChat();
+            else if (state.currentView === 'admin') renderAdmin();
+          }).catch(() => {});
+        }
       };
 
       function switchAdminSubTab(tab) {
@@ -5864,7 +5973,16 @@ ${chartsHtml}
         saveState();
         syncTierInputs();
         renderModelCatalogTable();
-        showToast('مدل‌ها و سطوح تفکر ۵ سطح ذخیره شد.', 'success');
+        if (window.TokenPoolCloudSync && document.body.classList.contains('tp-cloud-prod')) {
+          window.TokenPoolCloudSync.savePoolSettings({
+            tiers: state.tiers,
+            tierEfforts: state.tierEfforts,
+            usdToToman: state.usdToToman,
+            visionReaderModel: state.earlyAccessConfig?.visionReaderModel || 'qwen3.8-flash',
+            visionFallbackModel: state.earlyAccessConfig?.visionFallbackModel || 'gpt-6-luna'
+          }).catch(() => {});
+        }
+        showToast('مدل‌ها و سطوح تفکر ۵ سطح در سرور ذخیره شد.', 'success');
       }
 
       function showApiStatus(msg, ok) {
@@ -5877,7 +5995,15 @@ ${chartsHtml}
       }
 
       async function testRealApiConnection() {
-        saveApiConfigFromInputs();
+        const liveCloudJwt = window.TokenPoolCloudSession && window.TokenPoolCloudSession.getAccessToken && window.TokenPoolCloudSession.getAccessToken();
+        if (liveCloudJwt && window.TokenPoolCloudSession.getProxyUrl) {
+          state.apiConfig.baseUrl = window.TokenPoolCloudSession.getProxyUrl();
+          state.apiConfig.apiKey = liveCloudJwt;
+          state.apiConfig.mode = 'live';
+          saveState();
+        } else {
+          saveApiConfigFromInputs();
+        }
         const { baseUrl, apiKey } = state.apiConfig;
         const testModel = (state.tiers && state.tiers[1]) || 'gpt-6-luna';
         if (!baseUrl.startsWith('https://') || !apiKey) {
