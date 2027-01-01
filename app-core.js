@@ -2628,21 +2628,43 @@
           return result;
         }
         let p={...payload}, r=await attempt(p,reviewMode?'review':'chat');
-        const empty=!r.text?.trim() || r.reasoningRunaway;
-        const transient=[429,503].includes(r.res.status) && !/درخواست‌ها بیش|rate limit/i.test(r.data?.error?.message||'');
-        if(!r.aborted && !r.interrupted && remaining>=128 && (transient || (r.res.ok && empty && !['content_filter','blocked','error'].includes(r.finishReason)))) {
-          const tiers=getEffectiveTiersForUser(user).tiers;
-          const alternatives=getUserAllowedTiers(user).filter(t=>t<=Math.min(route.tier||3,3) && tiers[t]!==p.model)
-            .sort((a,b)=>b-a);
-          const t=alternatives.find(t=>getModelPriceInfo(tiers[t]).outPrice<=getModelPriceInfo(p.model).outPrice);
-          if(t) {
-            updateLiveTaskStep(2,'active','بازیابی با مدل جایگزین',tiers[t]);
-            p={...p,model:tiers[t],max_tokens:Math.min(remaining,p.max_tokens)};
-            delete p.reasoning_effort;
-            const spec=resolveModelReasoningEffort(p.model,'none');
-            if(spec.send) p.reasoning_effort=spec.value;
-            Object.assign(route,{model:p.model,tier:t,effort:'none',reason:'بازیابی پاسخ با مدل مجاز'});
-            r=await attempt(p,'recovery');
+        const isEmptyOut = (resObj) => !resObj?.text?.trim() || Boolean(resObj?.reasoningRunaway);
+        const isTransientErr = (resObj) => [429,500,502,503,504].includes(resObj?.res?.status) && !/درخواست‌ها بیش|rate limit/i.test(resObj?.data?.error?.message||'');
+        const canRecover = (resObj) => !resObj.aborted && !resObj.interrupted && (isTransientErr(resObj) || (resObj.res.ok && isEmptyOut(resObj) && !['content_filter','blocked'].includes(resObj.finishReason)));
+
+        if (canRecover(r)) {
+          const tiers = getEffectiveTiersForUser(user).tiers;
+          const allowed = getUserAllowedTiers(user).filter(t => tiers[t]);
+          const triedModels = new Set([p.model]);
+
+          // Stage 1: If reasoning starved the output, retry same model with explicit reasoning_effort='none' & generous 4096 cap
+          if (r.res.ok && isEmptyOut(r)) {
+            const specNone = resolveModelReasoningEffort(p.model, 'none');
+            const pRetry1 = { ...p, max_tokens: Math.max(4096, p.max_tokens || 4096) };
+            delete pRetry1.reasoning_effort;
+            if (specNone.send) pRetry1.reasoning_effort = specNone.value;
+            updateLiveTaskStep(2, 'active', 'تکمیل خودکار پاسخ', p.model);
+            Object.assign(route, { effort: 'none', reason: 'بازیابی خودکار (مرحله ۱: بدون تفکر)' });
+            r = await attempt(pRetry1, 'recovery');
+            p = pRetry1;
+          }
+
+          // Stage 2: If STILL empty or transient failure, escalate automatically to next reliable allowed model (qwen3.7-plus / deepseek-v4.1-flash / etc.)
+          if (canRecover(r)) {
+            const preferredOrder = [3, 2, 4, 1, 5].filter(t => allowed.includes(t) && !triedModels.has(tiers[t]));
+            const nextT = preferredOrder[0];
+            if (nextT) {
+              const fbModel = tiers[nextT];
+              triedModels.add(fbModel);
+              const specNone = resolveModelReasoningEffort(fbModel, 'none');
+              const pRetry2 = { ...p, model: fbModel, max_tokens: Math.max(4096, p.max_tokens || 4096) };
+              delete pRetry2.reasoning_effort;
+              if (specNone.send) pRetry2.reasoning_effort = specNone.value;
+              updateLiveTaskStep(2, 'active', 'تکمیل خودکار با مدل جایگزین', fbModel);
+              Object.assign(route, { model: fbModel, tier: nextT, effort: 'none', reason: 'بازیابی خودکار (مرحله ۲: مدل جایگزین مطمئن)' });
+              r = await attempt(pRetry2, 'recovery');
+              p = pRetry2;
+            }
           }
         }
         if(!r.res.ok) throw Error('خطای API ('+r.res.status+') '+String(r.data?.error?.message||r.data?.message||'ارتباط ناموفق').slice(0,360));
