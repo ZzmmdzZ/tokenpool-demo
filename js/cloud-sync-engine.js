@@ -54,6 +54,7 @@
     const cleanFiles = (Array.isArray(thread.workspaceFiles) ? thread.workspaceFiles : []).map((f) => {
       const fc = { ...f };
       if (fc.previewDataUrl && fc.previewDataUrl.length > 60000) delete fc.previewDataUrl;
+      if (fc.images) delete fc.images;
       if (fc.rawText && fc.rawText.length > 80000) fc.rawText = fc.rawText.slice(0, 80000);
       return fc;
     });

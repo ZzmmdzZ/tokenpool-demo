@@ -62,7 +62,8 @@
 
     // Thinking headroom so reasoning_content never starves the visible answer
     const thinkingHeadroom = mayThink ? (tier >= 4 ? 2048 : 1024) : 0;
-    const finalMaxTokens = Math.min(tier >= 4 ? 10240 : 6144, budget + thinkingHeadroom);
+    const tierHardCap = complexity === 'deliverable' ? 12288 : (tier >= 4 ? 12288 : 8192);
+    const finalMaxTokens = Math.min(tierHardCap, budget + thinkingHeadroom);
 
     return {
       complexity,
