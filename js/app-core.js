@@ -4001,6 +4001,7 @@ ${chartsHtml}
         saveState();
         document.getElementById('adminPaneOverview').classList.toggle('hidden', tab !== 'overview');
         document.getElementById('adminPaneUsers').classList.toggle('hidden', tab !== 'users');
+        if (tab === 'users' && window.TokenPoolCloudUsers) window.TokenPoolCloudUsers.refresh(true);
         document.getElementById('adminPaneLogs').classList.toggle('hidden', tab !== 'logs');
 
         const btns = [
@@ -6005,6 +6006,11 @@ ${chartsHtml}
         let authMode = 'signin';
         let sbClient = null;
         let sbSession = null;
+        window.TokenPoolCloudSession = {
+          getAccessToken: () => (sbSession && sbSession.access_token) ? sbSession.access_token : '',
+          getProxyUrl: () => TP_SUPABASE_CONFIG.edgeProxyUrl || ((TP_SUPABASE_CONFIG.url || 'https://awglubmizyxavicpzfbn.supabase.co') + '/functions/v1/ai-proxy'),
+          getAnonKey: () => TP_SUPABASE_CONFIG.publishableKey || ''
+        };
 
         function createClientFromConfig() {
           if (!TP_SUPABASE_CONFIG.url || !TP_SUPABASE_CONFIG.publishableKey || !window.supabase) return null;

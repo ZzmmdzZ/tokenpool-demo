@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <title>استخر توکن سازمانی | v16.2 بهینه‌سازی توکن و امنیت تولید</title>
+  <title>استخر توکن سازمانی | v16.3 بهینه‌سازی توکن و امنیت تولید</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -538,6 +538,72 @@
 
       <!-- SUB-TAB B: USERS & BUDGETS -->
       <div id="adminPaneUsers" class="hidden space-y-4">
+
+        <!-- V16.3 Live Supabase Cloud Users Management -->
+        <div class="admin-card rounded-2xl p-5 sm:p-6 space-y-4 border border-emerald-500/25">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <h2 class="text-base font-bold text-[#faf9f5]">کاربران ابری سرور (Supabase)</h2>
+                <span id="cloudUsersCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-mono-num bg-emerald-500/15 text-emerald-200 border border-emerald-500/30">0</span>
+              </div>
+              <p class="text-xs text-[#9b9990] mt-0.5">مستقیم از همینجا برای دوستانتان حساب بسازید و فوری فعال کنید، یا ثبت‌نام‌های جدید را با یک کلیک تایید و بودجه‌بندی کنید.</p>
+            </div>
+            <button id="cloudRefreshUsersBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-[#ecebe4] flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>بروزرسانی از سرور</span>
+            </button>
+          </div>
+
+          <form id="cloudCreateUserForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 p-3.5 rounded-xl bg-[#141411] border border-white/10">
+            <input id="cloudNewUserName" type="text" placeholder="نام (مثلاً علی)" class="rounded-lg bg-[#1c1b18] border border-white/10 px-3 py-2 text-xs text-white placeholder-[#7d7b73] focus:outline-none focus:border-[#d97757]" />
+            <input id="cloudNewUserEmail" type="email" dir="ltr" required placeholder="ali@pool.ir" class="rounded-lg bg-[#1c1b18] border border-white/10 px-3 py-2 text-xs text-white placeholder-[#7d7b73] focus:outline-none focus:border-[#d97757]" />
+            <div class="flex items-center gap-1">
+              <input id="cloudNewUserPass" type="text" dir="ltr" required placeholder="رمز عبور (حداقل ۶ حرف)" class="w-full min-w-0 rounded-lg bg-[#1c1b18] border border-white/10 px-2.5 py-2 text-xs font-mono-num text-white placeholder-[#7d7b73] focus:outline-none focus:border-[#d97757]" />
+              <button id="cloudNewUserGenPassBtn" type="button" title="تولید رمز تصادفی" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-[#b8b5ab] hover:text-white shrink-0">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <input id="cloudNewUserBudgetToman" type="number" dir="ltr" value="300000" min="10000" step="50000" placeholder="بودجه (تومان)" class="rounded-lg bg-[#1c1b18] border border-white/10 px-3 py-2 text-xs font-mono-num text-white focus:outline-none focus:border-[#d97757]" />
+            <select id="cloudNewUserTiers" class="rounded-lg bg-[#1c1b18] border border-white/10 px-2.5 py-2 text-xs text-white focus:outline-none focus:border-[#d97757]">
+              <option value="1,2,3" selected>سطوح ۱ تا ۳ (اقتصادی)</option>
+              <option value="1,2,3,4">سطوح ۱ تا ۴ (استاندارد)</option>
+              <option value="1,2,3,4,5">همه سطوح ۱ تا ۵ (کامل)</option>
+            </select>
+            <button id="cloudCreateUserSubmitBtn" type="submit" class="px-3 py-2 rounded-lg text-xs font-bold text-white transition flex items-center justify-center gap-1.5" style="background: var(--claude-accent);">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span>ساخت و فعال‌سازی</span>
+            </button>
+          </form>
+
+          <div id="cloudUsersStatusMsg" class="hidden"></div>
+
+          <div id="cloudInviteCopyBox" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-200">مشخصات آماده ارسال برای دوستتان:</span>
+              <button id="cloudCopyInviteBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-[11px] font-semibold transition">کپی پیام دعوت</button>
+            </div>
+            <pre id="cloudInviteCopyText" class="text-xs text-[#ecebe4] whitespace-pre-wrap leading-relaxed font-sans bg-[#141411]/70 rounded-lg p-2.5 border border-white/5"></pre>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-white/10 bg-[#141411]/70">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="border-b border-white/10 text-[11px] text-[#9b9990] bg-white/[0.03]">
+                  <th class="py-2 px-3 font-semibold">کاربر و ایمیل</th>
+                  <th class="py-2 px-3 font-semibold">وضعیت</th>
+                  <th class="py-2 px-3 font-semibold">مصرف / بودجه</th>
+                  <th class="py-2 px-3 font-semibold">عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="cloudUsersTableBody">
+                <tr><td colspan="4" class="py-5 text-center text-xs text-[#8a887f]">روی «بروزرسانی از سرور» بزنید یا با حساب مدیر ابری وارد شوید.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
                 <!-- Role-Based AI Preset Packages for Team Managers -->
         <div class="admin-card rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1284,6 +1350,7 @@
   </div>
 
   <script src="./js/ui-jobs-clean.js"></script>
+  <script src="./js/cloud-admin-users.js"></script>
   <script src="./js/app-core.js"></script>
 </body>
 </html>
