@@ -2101,7 +2101,12 @@
           const extra=[...recorded].filter(([p])=>!newPages.has(p));
           if(extra.length){
             const ordered=[...body.matchAll(/^\[صفحه\s*(\d+)\]\n([\s\S]*?)(?=^\[صفحه\s*\d+\]|(?![\s\S]))/gm)].map(m=>[+m[1],m[2]]);
-            f.chunks=chunkDocumentText([...ordered,...extra].sort(([a],[b])=>a-b).map(([p,s])=>'[صفحه '+p+']\n'+s).join('\n\n'),att.name);
+            const mergedOcrText = [...ordered,...extra].sort(([a],[b])=>a-b).map(([p,s])=>'[صفحه '+p+']\n'+s).join('\n\n');
+            f.chunks=chunkDocumentText(mergedOcrText,att.name);
+            if (window.TokenPoolOpt?.atomicBoxes) {
+              const boxed = window.TokenPoolOpt.atomicBoxes.splitDocumentIntoAtomicBoxes(mergedOcrText, att.name);
+              f.atomicBoxes = boxed.boxes || [];
+            }
           }
         }
         if(existing) Object.assign(existing,f);
@@ -2115,7 +2120,10 @@
         const bytes=await file.arrayBuffer(), fingerprint=await computeBufferSha256(bytes);
         const doc=await window.pdfjsLib.getDocument({data:bytes,isEvalSupported:false}).promise;
         const pageCount=doc.numPages, textPages=[], images=[];
-        const cap=Math.max(0,Math.min(20,Number(document.getElementById('pdfPagesSelect')?.value ?? 12)||0));
+        const rawCap=Math.max(0,Math.min(20,Number(document.getElementById('pdfPagesSelect')?.value ?? 12)||0));
+        // v19.0 Lazy Book Mode: For large textbooks (> 15 pages, e.g. 200p), Vision is strictly on-demand (0 upfront!)
+        const isLargeBook = pageCount > 15;
+        const cap = isLargeBook ? 0 : rawCap;
         let size=0, incomplete=pageCount>800;
         try {
           for(let p=1;p<=Math.min(pageCount,800);p++) {
@@ -3024,7 +3032,7 @@
           if(project) return local(4,'پروژه و خروجی تحویلی');
           if(intent.hard) return local(3,'استدلال یا برنامه‌نویسی چندمرحله‌ای');
           if(hasReplyQuote || intent.hint) return local(2,'پرسش متمرکز');
-          if(intent.doc) return local(3,'تنظیم سند');
+          if(intent.doc) return local(2,'تنظیم سند و خروجی فایل (بهینه)');
           if(!files.length && trimmed.length<120 && /^(?:ترجمه کن|معنی |تعریف |translate |define )|چیست[؟? ]*$/i.test(trimmed)) return local(1,'تعریف یا ترجمه کوتاه');
           const cfg=state.earlyAccessConfig||{};
           const router=['qwen4-35b-a3b','minimax-m4','deepseek-v4.1-flash','gpt-6-luna'].includes(cfg.routerModel)?cfg.routerModel:'gpt-6-luna';
@@ -4964,6 +4972,16 @@ ${chartsHtml}
                   </div>
                 ` : ''}
                 <div class="msg-content assistant-msg-body">${renderMarkdown(msg.text)}</div>
+                ${(Array.isArray(msg.solutionBoxes) && msg.solutionBoxes.length >= 2) ? `
+                  <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="text-[#8e8c84] ml-1">پرسش دقیق از هر بخش:</span>
+                    ${msg.solutionBoxes.slice(0, 24).map((bx, bi) => `
+                      <button type="button" data-ask-box-msg="${idx}" data-ask-box-idx="${bi}" class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-[#d97757]/20 border border-white/10 hover:border-[#d97757]/40 text-[#d6d3c8] hover:text-[#faf9f5] transition" title="پرسش فقط از ${escapeHtml(bx.label)} (صرفه‌جویی توکن)">
+                        ↩️ ${escapeHtml(bx.label)}
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
                 ${(!isSending && msg.meta && msg.meta.showDocExports && msg.text && msg.text.length >= 280) ? `
                   <div class="gemini-canvas-chip" data-canvas-msg="${idx}" role="button" tabindex="0" title="باز کردن در پنجره Canvas (قابل بزرگ‌نمایی)">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -5838,6 +5856,9 @@ ${chartsHtml}
             if (needsVisualSyntax) {
               tailDirectives.push('Visual blocks supported: ```plot (Pro Math Studio JSON — ALWAYS prefer exact formulas over manual point arrays! Supports: {"title":"...","equalAspect":true,"xRange":[-5,5],"yRange":[-5,5],"functions":[{"expr":"sin(x)","name":"y=sin(x)","fill":false}],"polar":[{"r":"cos(2*theta)","thetaRange":[0,6.28318],"name":"r=cos(2θ)","fill":true}],"parametric":[{"x":"cos(t)","y":"sin(t)","tRange":[0,6.28318],"name":"دایره"}],"implicit":[{"expr":"(x^2+y^2)^2-(x^2-y^2)","name":"لمینسکات"}],"surface":{"expr":"sin(sqrt(x^2+y^2))","xRange":[-6,6],"yRange":[-6,6]},"points":[{"x":0,"y":0,"label":"مبدأ"}]} — equalAspect:true is auto-enabled for polar/parametric/implicit), ```chart (Chart.js JSON), ```mermaid, ```svg (viewBox="0 0 680 320"), and ```quiz. Use only if directly helpful.');
             }
+            if (intent.doc || route.needsDocExport) {
+              tailDirectives.push('PLATFORM EXPORT CAPABILITY (STRICT): Real 1-click downloadable PDF (.pdf) and Word (.docx) buttons are AUTOMATICALLY rendered below your answer. NEVER write that you cannot create/attach a PDF or Word file, and NEVER tell the user to copy-paste into Word or use Save As PDF. Start immediately with the clean structured solution and end with <!-- EXPORT_DOC -->.');
+            }
             if (needsDeliverablePack) {
               tailDirectives.push('GEMINI-STYLE TASK MODE PLAYBOOK (MANDATORY): Even if the user prompt is short (e.g. "do this lab/project"), act decisively and deliver the COMPLETE project package in ONE valid JSON fenced block tagged ```deliverable-pack containing ALL applicable real files: (1) "type":"xlsx" with multi-sheet tables & LIVE Excel formulas starting with "=" (e.g. "=INDEX(LINEST(E2:E6,A2:A6,TRUE,TRUE),1,1)", "=AVERAGE(...)"), (2) "type":"chart_png" with valid Chart.js 4 config (scatter/line/bar) so the app compiles a REAL 1100x640 PNG chart image & embeds it in the PDF and ZIP, (3) "type":"report_html" with complete structured Persian Markdown + LaTeX report ready for 1-click PDF. Exact schema: {"bundleName":"project_pack","title":"عنوان فارسی","files":[{"type":"xlsx","name":"analysis.xlsx","sheets":[{"name":"Data","rows":[["X","Y"],["1","2"]]}]},{"type":"chart_png","name":"plot.png","title":"عنوان نمودار","chartConfig":{"type":"scatter","data":{"datasets":[{"label":"Data","data":[{"x":1,"y":2}]}]}}},{"type":"report_html","name":"report.html","title":"گزارش کامل","markdown":"## خلاصه\n..."}]}. Keep the chat explanation concise alongside the pack.');
             }
@@ -5876,10 +5897,22 @@ ${chartsHtml}
               }
             }
 
+            if (window.TokenPoolOpt?.persianDiet) {
+              for (let mi = 1; mi < finalMessages.length; mi++) {
+                if (typeof finalMessages[mi].content === 'string') {
+                  const d = window.TokenPoolOpt.persianDiet.normalizePersianTokenDiet(finalMessages[mi].content);
+                  if (d.savedChars > 0) finalMessages[mi] = { ...finalMessages[mi], content: d.text };
+                }
+              }
+            }
+            const activeDocFp = (activeSources(thread, displayText) || []).map(f => f.fingerprint || f.id || '').filter(Boolean).sort().join('_').slice(0, 64) || 'chat';
             const payload = {
               model: modelId,
               messages: finalMessages
             };
+            if (window.TokenPoolOpt?.persianDiet) {
+              payload.prompt_cache_key = window.TokenPoolOpt.persianDiet.computeStableCacheKey(baseSystemPrompt, activeDocFp, modelId);
+            }
 
             const effSpec = resolveModelReasoningEffort(modelId, route.effort || 'none');
             if (effSpec.send) {
@@ -6022,10 +6055,20 @@ ${chartsHtml}
 
           const modelFlaggedDocExport=/<!--\s*EXPORT_DOC\s*-->\s*$/i.test(replyText);
           if(modelFlaggedDocExport) replyText=replyText.replace(/<!--\s*EXPORT_DOC\s*-->\s*$/i,'').trim();
+          // Strip any stray LLM boilerplate claiming PDF/Word cannot be generated in this environment
+          if (intent.doc || route.needsDocExport || modelFlaggedDocExport) {
+            replyText = replyText
+              .replace(/(?:^|\n\n)(?:\*\*)?(?:نکته دربارهٔ? فایل (?:PDF|pdf|ورد|Word)\s*:?\s*)?(?:\*\*)?[^\n]*(?:امکان ساخت(?: و پیوست(?:‌| )?کردن)? فایل|امکان ساخت فایل نیست|در Word بچسبانید|Save As\s*(?:→|->)\s*PDF)[^\n]*(?:\n|$)/gi, '\n')
+              .replace(/^\s+|\s+$/g, '');
+          }
           const showDocExports=!intent.hint && Boolean(replyText && replyText.trim()) && !!(hit?.showDocExports || modelFlaggedDocExport || intent.doc || route.needsDocExport || autoTaskTriggered);
+          const solutionBoxes = window.TokenPoolOpt?.atomicBoxes
+            ? window.TokenPoolOpt.atomicBoxes.splitOutputIntoSolutionBoxes(replyText)
+            : [];
           thread.messages.push({
             role: 'assistant',
             text: replyText,
+            solutionBoxes: solutionBoxes.length >= 2 ? solutionBoxes : undefined,
             vote: 0,
             meta: {
               model: usedModelId, tier: route.tier, effort: route.effort || 'none', reason: route.reason,
@@ -7164,6 +7207,20 @@ ${chartsHtml}
                 showToast(`خطا در ساخت فایل Word: ${wErr.message || wErr}`, 'error');
               }
             })();
+          }
+          return;
+        }
+        const askBoxBtn = e.target.closest('button[data-ask-box-msg]');
+        if (askBoxBtn) {
+          const user = getActiveUser();
+          const th = user ? getActiveThread(user.id) : null;
+          const m = th && th.messages && th.messages[Number(askBoxBtn.dataset.askBoxMsg)];
+          const bx = m && Array.isArray(m.solutionBoxes) && m.solutionBoxes[Number(askBoxBtn.dataset.askBoxIdx)];
+          if (bx && bx.text) {
+            setReplyQuote(bx.text, `پرسش از ${bx.label || 'بخش انتخابی'}`);
+            const inp = document.getElementById('chatInput');
+            if (inp) { inp.focus(); inp.placeholder = `سؤال خودت درباره «${bx.label}» را بنویس...`; }
+            showToast(`فقط «${bx.label}» برای پرسش انتخاب شد (حداقل مصرف توکن).`, 'info');
           }
           return;
         }

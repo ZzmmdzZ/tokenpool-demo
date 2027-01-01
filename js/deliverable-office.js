@@ -460,7 +460,12 @@
         .tp-pdf-root th{background:#f1f5f9;font-weight:700;}
         .tp-pdf-root pre,.tp-pdf-root code{font-family:Consolas,monospace;direction:ltr;text-align:left;background:#f8fafc;color:#0f172a;border-radius:6px;}
         .tp-pdf-root pre{padding:8px 10px;border:1px solid #e2e8f0;white-space:pre-wrap;word-break:break-word;font-size:11.5px;}
-        .tp-pdf-root .math-display{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;margin:8px 0;direction:ltr;text-align:center;}
+        .tp-pdf-root .math-display{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin:10px 0;direction:ltr;text-align:center;line-height:1.25!important;}
+        .tp-pdf-root .katex{direction:ltr!important;unicode-bidi:isolate!important;line-height:1.2!important;font-size:1.05em!important;}
+        .tp-pdf-root .katex *{direction:ltr!important;line-height:1.2!important;}
+        .tp-pdf-root .katex .frac-line{border-bottom:none!important;background-color:#111827!important;height:1.15px!important;min-height:1.15px!important;display:inline-block!important;position:relative!important;top:0.18em!important;}
+        .tp-pdf-root .katex .fbox,.tp-pdf-root .katex .enclosing{border:1px solid #334155!important;padding:3px 7px!important;display:inline-block!important;box-sizing:border-box!important;}
+        .tp-pdf-root .katex .sqrt > .root{margin-left:0.15em!important;}
         .tp-pdf-root .callout-card{border-right:3.5px solid #d97757;background:#fff7ed;color:#1e293b;padding:8px 12px;border-radius:6px;margin:8px 0;}
         .tp-pdf-root img{max-width:100%;height:auto;border-radius:6px;margin:8px auto;display:block;}
         .tp-pdf-root .block-reply-btn,.tp-pdf-root .code-copy-btn,.tp-pdf-root .math-copy-btn,.tp-pdf-root [data-copy-table],.tp-pdf-root .followup-chip,.tp-pdf-root .quiz-card,.tp-pdf-root .deliverable-pack-card{display:none!important;}
@@ -483,11 +488,38 @@
         windowWidth: 794
       });
 
+      // Collect atomic block boundaries in canvas coordinates so page breaks never slice text or equations in half
+      const rootRect = host.getBoundingClientRect();
+      const scaleY = fullCanvas.height / Math.max(1, host.scrollHeight || rootRect.height || 1);
+      const blockBounds = [];
+      const atomicEls = host.querySelectorAll('.tp-pdf-root > *, .tp-pdf-root p, .tp-pdf-root h1, .tp-pdf-root h2, .tp-pdf-root h3, .tp-pdf-root .math-display, .tp-pdf-root table, .tp-pdf-root pre, .tp-pdf-root figure, .tp-pdf-root li, .tp-pdf-root .callout-card');
+      atomicEls.forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.height > 4 && r.height < 900) {
+          blockBounds.push({
+            top: Math.max(0, Math.floor((r.top - rootRect.top) * scaleY)),
+            bottom: Math.min(fullCanvas.height, Math.ceil((r.bottom - rootRect.top) * scaleY))
+          });
+        }
+      });
+
       const pageCanvasW = fullCanvas.width;
       const pageCanvasH = Math.round(pageCanvasW * (841.89 / 595.28));
       const pages = [];
-      for (let y = 0; y < fullCanvas.height; y += pageCanvasH) {
-        const sliceH = Math.min(pageCanvasH, fullCanvas.height - y);
+      let y = 0;
+      let guard = 0;
+      while (y < fullCanvas.height && guard++ < 60) {
+        let endY = Math.min(fullCanvas.height, y + pageCanvasH);
+        if (endY < fullCanvas.height) {
+          let bestCut = endY;
+          for (const b of blockBounds) {
+            if (b.top > y + 120 && b.top < bestCut && b.bottom > endY) {
+              bestCut = Math.max(y + 120, b.top - 8);
+            }
+          }
+          endY = bestCut;
+        }
+        const sliceH = Math.max(1, endY - y);
         const pageCanvas = document.createElement('canvas');
         pageCanvas.width = pageCanvasW;
         pageCanvas.height = sliceH;
@@ -495,14 +527,36 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, pageCanvasW, sliceH);
         ctx.drawImage(fullCanvas, 0, y, pageCanvasW, sliceH, 0, 0, pageCanvasW, sliceH);
-        const jpegUrl = pageCanvas.toDataURL('image/jpeg', 0.88);
-        pages.push({
-          jpegBytes: dataUrlToUint8(jpegUrl),
-          widthPx: pageCanvasW,
-          heightPx: sliceH
-        });
+        pages.push({ canvas: pageCanvas, widthPx: pageCanvasW, heightPx: sliceH });
+        y = endY;
       }
-      return buildPdfBytesFromJpegPages(pages);
+      const totalP = pages.length;
+      const finalPages = pages.map((pg, idx) => {
+        const footerH = 38;
+        const outC = document.createElement('canvas');
+        outC.width = pg.widthPx;
+        outC.height = pg.heightPx + footerH;
+        const octx = outC.getContext('2d');
+        octx.fillStyle = '#ffffff';
+        octx.fillRect(0, 0, outC.width, outC.height);
+        octx.drawImage(pg.canvas, 0, 0);
+        octx.strokeStyle = '#e2e8f0';
+        octx.lineWidth = 1;
+        octx.beginPath();
+        octx.moveTo(40, pg.heightPx + 8);
+        octx.lineTo(outC.width - 40, pg.heightPx + 8);
+        octx.stroke();
+        octx.fillStyle = '#64748b';
+        octx.font = '600 18px Vazirmatn, Tahoma, sans-serif';
+        octx.textAlign = 'center';
+        octx.fillText(`صفحه ${idx + 1} از ${totalP}`, outC.width / 2, pg.heightPx + 29);
+        return {
+          jpegBytes: dataUrlToUint8(outC.toDataURL('image/jpeg', 0.90)),
+          widthPx: outC.width,
+          heightPx: outC.height
+        };
+      });
+      return buildPdfBytesFromJpegPages(finalPages);
     } finally {
       host.remove();
     }
