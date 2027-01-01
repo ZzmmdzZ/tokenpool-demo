@@ -3996,6 +3996,49 @@ ${chartsHtml}
         if (window.lucide) lucide.createIcons();
       }
 
+      window.__tpSwitchView = showView;
+      window.__tpRefreshCloudToken = function (token) {
+        if (!token) return;
+        if (state && state.apiConfig && /supabase\.co\/functions\/v1\/ai-proxy/i.test(state.apiConfig.baseUrl || '')) {
+          state.apiConfig.apiKey = token;
+          saveState();
+        }
+      };
+      window.__tpEnterCloudSession = function (prof, accessToken, cfg) {
+        if (!prof || !prof.id) return;
+        const isAdmin = prof.role === 'admin';
+        const existingIdx = (state.users || []).findIndex(u => u.id === prof.id);
+        const cloudUser = {
+          id: prof.id,
+          name: prof.full_name || prof.email || 'کاربر',
+          role: isAdmin ? 'مدیر سازمان' : 'کاربر',
+          code: prof.email || '',
+          isAdmin,
+          budgetUsd: Number(prof.budget_usd || 0),
+          spentUsd: Number(prof.spent_usd || 0),
+          allowedTiers: Array.isArray(prof.allowed_tiers) && prof.allowed_tiers.length ? prof.allowed_tiers : (isAdmin ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]),
+          locked: Boolean(prof.locked),
+          allowImageGen: true,
+          imageQuota: isAdmin ? 50 : 10,
+          imagesUsed: existingIdx >= 0 ? Number(state.users[existingIdx].imagesUsed || 0) : 0
+        };
+        if (existingIdx >= 0) state.users[existingIdx] = { ...state.users[existingIdx], ...cloudUser };
+        else state.users.unshift(cloudUser);
+
+        state.activeUserId = cloudUser.id;
+        state.apiConfig = {
+          ...(state.apiConfig || {}),
+          provider: 'avalai',
+          baseUrl: (cfg && cfg.edgeProxyUrl) || 'https://awglubmizyxavicpzfbn.supabase.co/functions/v1/ai-proxy',
+          apiKey: accessToken || '',
+          mode: 'live'
+        };
+        sessionAdminUnlocked = isAdmin;
+        document.body.classList.add('tp-cloud-prod');
+        saveState();
+        showView('chat');
+      };
+
       function switchAdminSubTab(tab) {
         state.adminSubTab = tab;
         saveState();
@@ -6560,7 +6603,7 @@ ${chartsHtml}
         document.getElementById('toggleSidebarOpenBtn').classList.add('hidden');
       });
       document.getElementById('chatGoAdminBtn').addEventListener('click', () => showView('admin'));
-      document.getElementById('chatSignOutBtn').addEventListener('click',signOut);
+      document.getElementById('chatSignOutBtn').addEventListener('click', () => { if (window.TokenPoolProdAuth && typeof window.TokenPoolProdAuth.signOutCloud === 'function') window.TokenPoolProdAuth.signOutCloud(); else signOut(); });
       document.getElementById('goToAdminFromAlertBtn').addEventListener('click', () => showView('admin'));
 
       document.getElementById('newThreadBtn').addEventListener('click', () => {

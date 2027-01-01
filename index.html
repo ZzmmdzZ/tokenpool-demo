@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <title>استخر توکن سازمانی | v16.3 بهینه‌سازی توکن و امنیت تولید</title>
+  <title>استخر توکن سازمانی | v16.4 نسخه تولیدی ابری و امنیت تولید</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -29,102 +29,95 @@
 <body class="tp-clean-mode min-h-screen flex flex-col">
 
   <!-- ==================== VIEW 1: LANDING PAGE ==================== -->
-  <section id="viewLanding" class="view-screen view-active min-h-screen landing-glow flex flex-col justify-between">
-    <header class="w-full max-w-5xl mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: rgba(217,119,87,0.16); border: 1px solid rgba(217,119,87,0.38);">
-          <i data-lucide="layers" class="w-4 h-4" style="color: var(--claude-accent);"></i>
-        </div>
-        <span class="font-bold text-sm sm:text-base tracking-tight text-[#faf9f5]">استخر توکن سازمانی</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <button id="landingNavAdminBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-[#b8b5ab] hover:text-white hover:bg-white/5 transition">
-          پنل مدیریت
-        </button>
-        <button id="landingNavUserBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white transition" style="background: var(--claude-accent);">
-          ورود اعضا
-        </button>
-      </div>
-    </header>
-
-    <main class="flex-1 flex flex-col items-center justify-center px-5 sm:px-8 py-10">
-      <div class="w-full max-w-3xl text-center">
-        <h1 class="animate-rise text-3xl sm:text-5xl font-extrabold tracking-tight text-[#faf9f5] leading-[1.25]">
-          یک اعتبار واحد برای
-          <span style="color: var(--claude-accent);">هوش مصنوعی سازمان</span>
-        </h1>
-        <p class="animate-rise animate-rise-delay-1 mt-4 text-sm sm:text-base text-[#9b9990] max-w-xl mx-auto leading-relaxed">
-          به‌جای اشتراک‌های جداگانه، کلید API سازمان را متصل کنید، با مسیریاب هوشمند ۵ سطحی هزینه توکن را بهینه کنید و به هر عضو محیط گفتگوی اختصاصی بدهید.
-        </p>
-
-        <!-- Role Selection Cards -->
-        <div id="landingRoleCards" class="animate-rise animate-rise-delay-2 mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4 text-right">
-          <button id="enterAdminRoleBtn" type="button" class="role-card rounded-2xl p-6 text-right flex flex-col justify-between group cursor-pointer">
-            <div>
-              <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-5 transition" style="background: rgba(217,119,87,0.14); border: 1px solid rgba(217,119,87,0.3);">
-                <i data-lucide="building-2" class="w-5 h-5" style="color: var(--claude-accent);"></i>
-              </div>
-              <h2 class="text-base sm:text-lg font-bold text-[#faf9f5]">مدیر سازمان هستم</h2>
-              <p class="mt-1.5 text-xs sm:text-sm text-[#9b9990] leading-relaxed">
-                اتصال API، مشاهده موجودی زنده حساب، تنظیم ۵ سطح مسیریاب هوشمند و مدیریت بودجه اعضا.
-              </p>
-            </div>
-            <div class="mt-6 flex items-center justify-between text-xs font-semibold" style="color: var(--claude-accent);">
-              <span>ورود به پنل مدیریت</span>
-              <i data-lucide="arrow-left" class="w-4 h-4 transition-transform group-hover:-translate-x-1"></i>
-            </div>
-          </button>
-
-          <button id="enterUserRoleBtn" type="button" class="role-card rounded-2xl p-6 text-right flex flex-col justify-between group cursor-pointer">
-            <div>
-              <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-5 bg-white/5 border border-white/10 transition">
-                <i data-lucide="message-square" class="w-5 h-5 text-[#ecebe4]"></i>
-              </div>
-              <h2 class="text-base sm:text-lg font-bold text-[#faf9f5]">عضو / کاربر هستم</h2>
-              <p class="mt-1.5 text-xs sm:text-sm text-[#9b9990] leading-relaxed">
-                ورود با کد سازمانی به محیط گفتگوی اختصاصی با انتخاب هوشمند مدل و ارتقای دقیق پاسخ.
-              </p>
-            </div>
-            <div class="mt-6 flex items-center justify-between text-xs font-semibold text-[#ecebe4]">
-              <span>ورود با کد سازمانی</span>
-              <i data-lucide="arrow-left" class="w-4 h-4 transition-transform group-hover:-translate-x-1"></i>
-            </div>
-          </button>
-        </div>
-
-        <!-- Inline Member Access-Code Panel -->
-        <div id="landingUserLoginBox" class="hidden animate-rise mt-8 max-w-md mx-auto role-card rounded-2xl p-6 text-right">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2">
-              <i data-lucide="key-round" class="w-4 h-4" style="color: var(--claude-accent);"></i>
-              <h3 class="text-sm font-bold text-[#faf9f5]">ورود عضو به محیط گفتگو</h3>
-            </div>
-            <button id="closeLandingLoginBtn" type="button" class="text-xs text-[#9b9990] hover:text-white transition">بازگشت</button>
+  <section id="viewLanding" class="view-screen min-h-screen flex flex-col justify-between relative overflow-hidden">
+    <main class="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-10">
+      <div class="w-full max-w-md space-y-6">
+        <!-- Minimal Brand Header -->
+        <div class="text-center space-y-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center shadow-lg" style="background: rgba(217,119,87,0.16); border: 1px solid rgba(217,119,87,0.38);">
+            <i data-lucide="layers" class="w-6 h-6" style="color: var(--claude-accent);"></i>
           </div>
-          <form id="landingLoginForm" class="space-y-3.5">
-            <div>
-              <label for="landingCodeInput" class="block text-xs text-[#b8b5ab] mb-1.5">کد دسترسی اختصاصی</label>
-              <input id="landingCodeInput" type="password" autocomplete="off" required placeholder="کد اختصاصی دریافتی از مدیر استخر" class="w-full rounded-xl bg-[#141411] border border-white/15 px-3.5 py-2.5 text-sm font-mono-num text-white placeholder-[#6d6b64] focus:outline-none focus:border-[#d97757] text-center tracking-wider" />
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#faf9f5]">استخر توکن سازمانی</h1>
+          <p class="text-xs sm:text-sm text-[#9b9990]">وارد حساب کاربری خود شوید تا گفتگوی اختصاصی آغاز شود</p>
+        </div>
+
+        <!-- One-time Server Public Key Setup (hidden automatically once configured in js/supabase-config.js) -->
+        <div id="prodServerSetupBox" class="hidden rounded-2xl bg-[#1b1a17] border border-amber-500/30 p-4 space-y-2.5 text-right">
+          <div class="text-xs font-bold text-amber-200 flex items-center gap-1.5">
+            <i data-lucide="server" class="w-3.5 h-3.5"></i>
+            <span>اتصال اولیه به سرور (فقط یک‌بار)</span>
+          </div>
+          <p class="text-[11px] text-[#9b9990] leading-relaxed">کلید عمومی Publishable Key را از بخش API Keys در Supabase اینجا قرار دهید (یا یک‌بار داخل فایل <code class="text-[#ecebe4]">js/supabase-config.js</code> بگذارید تا برای هیچ کاربری نمایش داده نشود).</p>
+          <div class="flex items-center gap-2">
+            <input id="prodServerKeyInput" type="text" dir="ltr" placeholder="sb_publishable_..." class="flex-1 min-w-0 rounded-xl bg-[#141411] border border-white/15 px-3 py-2 text-xs font-mono-num text-white focus:outline-none focus:border-[#d97757]" />
+            <button id="prodSaveServerKeyBtn" type="button" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/35 text-xs font-semibold text-amber-100 shrink-0 transition">ذخیره</button>
+          </div>
+        </div>
+
+        <!-- Unified Production Login / Sign-Up Card -->
+        <div id="prodAuthCard" class="role-card rounded-2xl p-6 space-y-4 text-right">
+          <div class="flex items-center gap-1 p-1 rounded-xl bg-[#141411] border border-white/10">
+            <button id="prodTabSignIn" type="button" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-white/12 text-[#faf9f5] transition">ورود</button>
+            <button id="prodTabSignUp" type="button" class="flex-1 py-2 rounded-xl text-xs font-semibold text-[#8a887f] hover:text-white transition">ثبت‌نام</button>
+          </div>
+
+          <form id="prodAuthForm" class="space-y-3.5">
+            <div id="prodAuthNameWrap" class="hidden">
+              <label for="prodAuthName" class="block text-xs text-[#b8b5ab] mb-1.5">نام و نام خانوادگی</label>
+              <input id="prodAuthName" type="text" placeholder="مثلاً علی رضایی" class="w-full rounded-xl bg-[#141411] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-[#6d6b64] focus:outline-none focus:border-[#d97757]" />
             </div>
-            <button id="landingLoginSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white transition" style="background: var(--claude-accent);">
-              احراز هویت و ورود به چت
+            <div>
+              <label for="prodAuthEmail" class="block text-xs text-[#b8b5ab] mb-1.5">ایمیل</label>
+              <input id="prodAuthEmail" type="email" dir="ltr" required autocomplete="username" placeholder="name@pool.ir" class="w-full rounded-xl bg-[#141411] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-[#6d6b64] focus:outline-none focus:border-[#d97757]" />
+            </div>
+            <div>
+              <label for="prodAuthPassword" class="block text-xs text-[#b8b5ab] mb-1.5">رمز عبور</label>
+              <input id="prodAuthPassword" type="password" dir="ltr" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl bg-[#141411] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-[#6d6b64] focus:outline-none focus:border-[#d97757]" />
+            </div>
+
+            <div id="prodAuthMsg" class="hidden"></div>
+
+            <button id="prodAuthSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white transition disabled:opacity-50" style="background: var(--claude-accent);">
+              <span id="prodAuthSubmitLabel">ورود به محیط گفتگو</span>
             </button>
           </form>
-          <div class="mt-4 pt-3.5 border-t border-white/10">
-            <div class="text-[11px] text-[#8a887f] flex items-center gap-1.5">
-              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-              <span>کد دسترسی شما سمت سرور (Cloudflare) بررسی می‌شود و بودجه شما امن است.</span>
-            </div>
-            <div id="landingQuickCodes" class="hidden"></div>
+        </div>
+
+        <!-- Pending Admin Approval Screen -->
+        <div id="prodPendingCard" class="hidden role-card rounded-2xl p-6 text-center space-y-4">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center">
+            <i data-lucide="clock" class="w-6 h-6 text-amber-300"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h2 class="text-base font-bold text-[#faf9f5]">در انتظار تایید مدیر</h2>
+            <p class="text-xs text-[#9b9990] leading-relaxed">حساب <span id="prodPendingEmail" class="text-[#ecebe4] font-mono-num" dir="ltr"></span> ساخته شد و به محض تایید مدیر فعال می‌شود.</p>
+          </div>
+          <div class="flex items-center justify-center gap-2 pt-1">
+            <button id="prodPendingRecheckBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white transition" style="background: var(--claude-accent);">بررسی مجدد</button>
+            <button id="prodPendingSignOutBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white/8 hover:bg-white/15 text-[#ecebe4] transition">خروج</button>
           </div>
         </div>
       </div>
     </main>
 
-    <footer class="w-full max-w-5xl mx-auto px-5 sm:px-8 py-5 flex items-center justify-between text-[11px] text-[#6d6b64] border-t border-white/5">
-      <span>پلتفرم مدیریت یکپارچه اعتبار API · مسیریاب هوشمند ۵ سطحی</span>
-      <span id="landingLiveStatus" class="flex items-center gap-1.5"></span>
-    </footer>
+    <!-- Hidden backward-compatibility DOM hooks (zero visual footprint) -->
+    <div class="hidden" aria-hidden="true">
+      <button id="landingNavAdminBtn" type="button"></button>
+      <button id="landingNavUserBtn" type="button"></button>
+      <div id="landingRoleCards">
+        <button id="enterAdminRoleBtn" type="button"></button>
+        <button id="enterUserRoleBtn" type="button"></button>
+      </div>
+      <div id="landingUserLoginBox">
+        <button id="closeLandingLoginBtn" type="button"></button>
+        <form id="landingLoginForm">
+          <input id="landingCodeInput" type="password" />
+          <button id="landingLoginSubmitBtn" type="submit"></button>
+        </form>
+        <div id="landingQuickCodes"></div>
+      </div>
+      <span id="landingLiveStatus"></span>
+    </div>
   </section>
 
   <!-- ==================== VIEW 2: OWNER / ADMIN PANEL ==================== -->
@@ -618,10 +611,10 @@
           <div id="rolePresetsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
         </div>
 
-<div class="admin-card rounded-2xl p-5">
+<div id="legacyLocalUsersCard" class="admin-card rounded-2xl p-5">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <h2 class="text-base font-bold text-[#faf9f5]">اعضای سازمان و سقف مصرف</h2>
+              <h2 class="text-base font-bold text-[#faf9f5]">اعضای محلی (حالت آفلاین)</h2>
               <p class="text-xs text-[#9b9990] mt-0.5">برای هر عضو یک کد دسترسی صادر می‌شود؛ اعضا با همان کد مستقیم وارد محیط چت خود می‌شوند.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -1221,7 +1214,7 @@
 
   
   <!-- ==================== V15.28 SUPABASE CLOUD AUTH & SYNC UI ==================== -->
-  <button id="sbCloudFloatingBtn" type="button" title="اتصال ابری و احراز هویت Supabase" class="fixed top-3 left-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#1c1b18]/90 hover:bg-[#262420] text-[#ecebe4] border border-emerald-500/35 shadow-lg backdrop-blur transition">
+  <button id="sbCloudFloatingBtn" type="button" title="اتصال ابری و احراز هویت Supabase" class="hidden fixed top-3 left-3 z-40 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#1c1b18]/90 hover:bg-[#262420] text-[#ecebe4] border border-emerald-500/35 shadow-lg backdrop-blur transition">
     <span id="sbCloudDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
     <span id="sbCloudBtnLabel">☁️ ورود ابری Supabase</span>
   </button>
@@ -1349,8 +1342,10 @@
     </div>
   </div>
 
+  <script src="./js/supabase-config.js"></script>
   <script src="./js/ui-jobs-clean.js"></script>
   <script src="./js/cloud-admin-users.js"></script>
   <script src="./js/app-core.js"></script>
+  <script src="./js/cloud-production-auth.js"></script>
 </body>
 </html>

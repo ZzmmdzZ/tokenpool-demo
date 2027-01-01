@@ -725,3 +725,6 @@ body.tp-clean-mode .tp-msg-footer {
 .tp-tree-move-select {
   cursor: pointer;
 }
+
+/* V16.4 Hide legacy local-only member table when signed into real Supabase server */
+body.tp-cloud-prod #legacyLocalUsersCard { display: none !important; }
